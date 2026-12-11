@@ -1,0 +1,17 @@
+# Dependances & Environnement
+node_modules/
+.env
+.env.*
+*.log
+
+# Cache & Exports locaux n8n / Ollama
+.cache/
+*.tmp
+*.bak
+
+# Systeme & Editeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

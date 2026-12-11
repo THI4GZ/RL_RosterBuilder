@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Vatira
+================================================
+Pseudo: Vatira
+Role 3v3: 3rd Man Anchor
+MMR: 2430
+
+[COMPORTEMENT]
+Sang-froid: 9.4/10
+Communication: 9.5/10
+Agressivite: 7.6/10
+Notes: Lecture defensive d'elite, maitrise des 50/50 en dernier defenseur, voix structurante sur les rotations.
+
+[STATS RL TRACKER (TRN)]
+Wins: 5110
+Goals: 9840
+Shots: 28400
+Goal Ratio: 34.65%
+Assists: 7210
+Saves: 14620
+MVPs: 2490
+TRN Score: 4290000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.74
+APG (Passes/match): 0.69
+SPG (Arrets/match): 2.38
+Shooting %: 34.6%
+Boost/min: 376
+Demos/match: 1.18
+Clears/match: 5.32
+Pass Accuracy: 85.1%

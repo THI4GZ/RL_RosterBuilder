@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Oski
+================================================
+Pseudo: Oski
+Role 3v3: 3rd Man Anchor
+MMR: 2165
+
+[COMPORTEMENT]
+Sang-froid: 8.5/10
+Communication: 8.2/10
+Agressivite: 7.6/10
+Notes: Dernier rempart mobile avec bonne lecture des passes adverses et solide couverture de backboard.
+
+[STATS RL TRACKER (TRN)]
+Wins: 3620
+Goals: 7490
+Shots: 22150
+Goal Ratio: 33.81%
+Assists: 5680
+Saves: 11890
+MVPs: 1720
+TRN Score: 3210000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.71
+APG (Passes/match): 0.65
+SPG (Arrets/match): 2.15
+Shooting %: 33.8%
+Boost/min: 364
+Demos/match: 1.15
+Clears/match: 4.86
+Pass Accuracy: 82.9%

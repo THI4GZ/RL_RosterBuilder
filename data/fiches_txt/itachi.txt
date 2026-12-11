@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Itachi
+================================================
+Pseudo: Itachi
+Role 3v3: 2nd Man Playmaker
+MMR: 2345
+
+[COMPORTEMENT]
+Sang-froid: 9.1/10
+Communication: 9.3/10
+Agressivite: 8.1/10
+Notes: Grand sens du collectif, facilite les tirs de ses coequipiers grace a des centres propres et un bon controle du milieu.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4890
+Goals: 9610
+Shots: 27150
+Goal Ratio: 35.4%
+Assists: 8140
+Saves: 12210
+MVPs: 2280
+TRN Score: 3920000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.79
+APG (Passes/match): 0.89
+SPG (Arrets/match): 1.86
+Shooting %: 35.4%
+Boost/min: 379
+Demos/match: 1.61
+Clears/match: 4.41
+Pass Accuracy: 88.5%

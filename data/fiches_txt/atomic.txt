@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Atomic
+================================================
+Pseudo: Atomic
+Role 3v3: 2nd Man Playmaker
+MMR: 2385
+
+[COMPORTEMENT]
+Sang-froid: 9.2/10
+Communication: 9/10
+Agressivite: 7.9/10
+Notes: Excellent liant entre attaque et defense, placement fiable sur les rebonds de backboard.
+
+[STATS RL TRACKER (TRN)]
+Wins: 5020
+Goals: 10640
+Shots: 29550
+Goal Ratio: 36.01%
+Assists: 7980
+Saves: 12140
+MVPs: 2410
+TRN Score: 4090000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.84
+APG (Passes/match): 0.86
+SPG (Arrets/match): 1.79
+Shooting %: 36%
+Boost/min: 388
+Demos/match: 1.34
+Clears/match: 4.28
+Pass Accuracy: 88.1%

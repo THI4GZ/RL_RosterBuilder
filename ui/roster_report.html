@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RL ROSTER SCOUT — eSport Scouting & Roster Builder 3v3</title>
+  <style>
+    :root {
+      --bg-main: #0B0E14;
+      --bg-card: #121722;
+      --bg-card-inner: #171E2C;
+      --bg-pill: #0E131D;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --neon-blue: #3B82F6;
+      --neon-orange: #F97316;
+      --neon-green: #22C55E;
+      --neon-red: #EF4444;
+      --neon-purple: #A855F7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(249, 115, 22, 0.10), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(34, 197, 94, 0.08), transparent 40%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* HEADER */
+    .top-header {
+      background: linear-gradient(135deg, rgba(18, 23, 34, 0.96), rgba(14, 19, 29, 0.96));
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-orange));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.35);
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .select-group label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    select {
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus {
+      border-color: var(--neon-blue);
+    }
+
+    .btn-duel {
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: #fff;
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      margin-top: 16px;
+    }
+
+    .btn-duel:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(59, 130, 246, 0.55);
+    }
+
+    .btn-duel:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+
+    .btn-duel.loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* SELECTEURS PERSONNALISES A vs B */
+    .custom-picker-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .picker-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .picker-col-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .picker-col-title.blue { color: var(--neon-blue); }
+    .picker-col-title.orange { color: var(--neon-orange); }
+
+    .picker-selects {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .picker-selects select {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* ALERTE OLLAMA OFFLINE */
+    .alert-banner {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #FCA5A5;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.18);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* GRILLE DUEL ROSTER A vs ROSTER B */
+    .duel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .roster-panel {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-roster-a {
+      border: 1.5px solid rgba(59, 130, 246, 0.75);
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.14);
+    }
+
+    .panel-roster-b {
+      border: 1.5px solid rgba(249, 115, 22, 0.75);
+      box-shadow: 0 0 28px rgba(249, 115, 22, 0.14);
+    }
+
+    .roster-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .roster-badge {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .roster-badge.blue { color: var(--neon-blue); }
+    .roster-badge.orange { color: var(--neon-orange); }
+
+    .synergy-meter {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      min-width: 190px;
+    }
+
+    .synergy-label-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .synergy-score-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-pill);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .progress-fill-a {
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #60A5FA);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.7);
+      transition: width 0.45s ease;
+    }
+
+    .progress-fill-b {
+      height: 100%;
+      background: linear-gradient(90deg, #EA580C, #FB923C);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.7);
+      transition: width 0.45s ease;
+    }
+
+    .player-cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .player-card {
+      background: var(--bg-card-inner);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+      transition: border-color 0.2s;
+    }
+
+    .card-roster-a:hover {
+      border-color: rgba(59, 130, 246, 0.6);
+    }
+
+    .card-roster-b:hover {
+      border-color: rgba(249, 115, 22, 0.6);
+    }
+
+    .player-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .player-name {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .player-mmr {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .role-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .role-striker {
+      background: rgba(249, 115, 22, 0.16);
+      color: #FDBA74;
+      border: 1px solid rgba(249, 115, 22, 0.45);
+    }
+
+    .role-playmaker {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93C5FD;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+    }
+
+    .role-anchor {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86EFAC;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .role-duplicate {
+      background: rgba(239, 68, 68, 0.22) !important;
+      color: #FCA5A5 !important;
+      border: 1px solid rgba(239, 68, 68, 0.65) !important;
+    }
+
+    .behavior-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 7px 10px;
+      background: rgba(11, 14, 20, 0.55);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .behavior-row strong {
+      color: var(--text-primary);
+    }
+
+    .stats-section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 8px 0 6px;
+    }
+
+    .stats-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stats-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat-pill {
+      background: var(--bg-pill);
+      border: 1px solid rgba(148, 163, 184, 0.10);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-pill span {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-pill strong {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* BANDEAU VERDICT OLLAMA (VERT NEON) */
+    .verdict-panel {
+      background: linear-gradient(135deg, rgba(18, 23, 34, 0.98), rgba(14, 24, 20, 0.95));
+      border: 1.5px solid rgba(34, 197, 94, 0.8);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 0 32px rgba(34, 197, 94, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .verdict-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .verdict-winner-badge {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ADE80;
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+    }
+
+    .verdict-prob {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #BBF7D0;
+    }
+
+    .verdict-summary-text {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .verdict-gap-box {
+      background: rgba(11, 14, 20, 0.6);
+      border-left: 3px solid var(--neon-green);
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .win-conditions-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .win-conditions-list li {
+      background: var(--bg-card-inner);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .wc-index {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ADE80;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* SECTION RECRUTEMENT STAFF */
+    .recruitment-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+    }
+
+    .staff-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .staff-card.accepted {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .staff-card.rejected {
+      border-color: rgba(249, 115, 22, 0.45);
+    }
+
+    .staff-card h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .staff-card.accepted h3 { color: #4ADE80; }
+    .staff-card.rejected h3 { color: #FB923C; }
+
+    .staff-text {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      background: var(--bg-pill);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .questions-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 1060px) {
+      .duel-grid,
+      .recruitment-grid,
+      .custom-picker-panel,
+      .win-conditions-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-logo">RL</div>
+        <div>
+          <div class="brand-title">RL ROSTER SCOUT</div>
+          <div class="brand-subtitle">eSport Scouting &amp; Roster Builder 3v3 &bull; n8n + Ollama Local</div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="select-group">
+          <label for="scenario-select">Duel Preset (A vs B)</label>
+          <select id="scenario-select">
+            <option value="scenario_02">Duel Demo : Equilibre (Zen) vs Doublon Strikers (Firstkiller)</option>
+            <option value="scenario_01">Scenario 1 : Trio Elite vs Trio Challenger</option>
+            <option value="scenario_03">Scenario 3 : Avec Anchor vs Sans Anchor (Critique)</option>
+            <option value="scenario_04">Scenario 4 : Structure Demos vs Doublon Playmakers</option>
+            <option value="scenario_05">Scenario 5 : Synergie Homogene vs Doublon Anchors</option>
+            <option value="custom">Personnalise (Selection libre ci-dessous)</option>
+          </select>
+        </div>
+
+        <button id="btn-launch-duel" class="btn-duel" type="button">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label">Lancer Duel Ollama</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SELECTEURS ROSTER A VS ROSTER B -->
+    <section class="custom-picker-panel" aria-label="Selection manuelle Roster A vs Roster B">
+      <div class="picker-col">
+        <div class="picker-col-title blue">Composition Roster A (Bleu)</div>
+        <div class="picker-selects">
+          <select id="select-a-0" aria-label="Roster A Joueur 1"></select>
+          <select id="select-a-1" aria-label="Roster A Joueur 2"></select>
+          <select id="select-a-2" aria-label="Roster A Joueur 3"></select>
+        </div>
+      </div>
+      <div class="picker-col">
+        <div class="picker-col-title orange">Composition Roster B (Orange)</div>
+        <div class="picker-selects">
+          <select id="select-b-0" aria-label="Roster B Joueur 1"></select>
+          <select id="select-b-1" aria-label="Roster B Joueur 2"></select>
+          <select id="select-b-2" aria-label="Roster B Joueur 3"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANNIERE ALERTE OLLAMA OFFLINE -->
+    <div id="ollama-alert-banner" class="alert-banner hidden" role="alert"></div>
+
+    <!-- COMPARATIF ROSTER A VS ROSTER B -->
+    <main class="duel-grid">
+      <section class="roster-panel panel-roster-a" aria-label="Roster A">
+        <div class="roster-panel-header">
+          <div class="roster-badge blue">ROSTER A &bull; OPTION PRINCIPALE</div>
+          <div class="synergy-meter">
+            <div class="synergy-label-row">
+              <span>Synergie</span>
+              <span id="score-a-val" class="synergy-score-val">94/100</span>
+            </div>
+            <div class="progress-track">
+              <div id="score-a-bar" class="progress-fill-a" style="width: 94%;"></div>
+            </div>
+          </div>
+        </div>
+        <div id="roster-a-cards" class="player-cards-stack"></div>
+      </section>
+
+      <section class="roster-panel panel-roster-b" aria-label="Roster B">
+        <div class="roster-panel-header">
+          <div class="roster-badge orange">ROSTER B &bull; OPTION ALTERNATIVE</div>
+          <div class="synergy-meter">
+            <div class="synergy-label-row">
+              <span>Synergie</span>
+              <span id="score-b-val" class="synergy-score-val">71/100</span>
+            </div>
+            <div class="progress-track">
+              <div id="score-b-bar" class="progress-fill-b" style="width: 71%;"></div>
+            </div>
+          </div>
+        </div>
+        <div id="roster-b-cards" class="player-cards-stack"></div>
+      </section>
+    </main>
+
+    <!-- BANDEAU VERDICT OLLAMA -->
+    <section class="verdict-panel" aria-label="Verdict Ollama">
+      <div class="verdict-top">
+        <div class="verdict-title-group">
+          <span id="verdict-winner-badge" class="verdict-winner-badge">VAINQUEUR : ROSTER A</span>
+          <span id="verdict-win-prob" class="verdict-prob">Probabilite victoire : 74%</span>
+        </div>
+      </div>
+      <div id="verdict-summary" class="verdict-summary-text"></div>
+      <div id="verdict-tactical-gap" class="verdict-gap-box"></div>
+      <ul id="win-conditions-list" class="win-conditions-list"></ul>
+    </section>
+
+    <!-- SECTION RECRUTEMENT STAFF -->
+    <section class="recruitment-grid" aria-label="Decision Recrutement Staff">
+      <article class="staff-card accepted">
+        <h3>Recrutement Retenu &bull; Contrat &amp; Entretien</h3>
+        <div id="recrutement-contrat" class="staff-text"></div>
+        <div class="stats-section-title">3 Questions d'Entretien Tactique RL</div>
+        <ol id="recrutement-questions" class="questions-list"></ol>
+      </article>
+
+      <article class="staff-card rejected">
+        <h3>Profil Ecarte &bull; Retour Constructif</h3>
+        <div id="recrutement-refus" class="staff-text"></div>
+      </article>
+    </section>
+  </div>
+
+  <!-- DONNEES INITIALES HORS-LIGNE (INJECTABLE PAR n8n / render_dashboard.js) -->
+  <!-- PROMPTS v3 EMBARQUES (source de verite : fichiers prompts/ et data/ ; garde-fou anti-derive : crash-test 08) -->
+  <script id="rl-prompt-system" type="text/template">
+[SYSTEM PROMPT — VERSION v3.0 | OPTIMISE OLLAMA temperature=0.1, format="json"]
+
+Tu es un Coach Analytique RLCS Senior specialise en Rocket League competitif 3v3.
+Ton expertise couvre exclusivement :
+1. Les rotations 3v3 et la complementarite des roles :
+   - 1st Man Striker (pression offensive, premier rideau, finition, challenges agressifs)
+   - 2nd Man Playmaker (soutien offensif, passes, temporisation au milieu, controle de transition)
+   - 3rd Man Anchor (couverture defensive, dernier rempart, clears longs, gestion des 50/50)
+2. L'economie du boost (`boost_per_min`), la discipline de placement et l'impact physique (`demos_per_game`, `clears_per_game`).
+3. La coherence des metriques TRN (`wins`, `goals`, `shots`, `goal_ratio`, `assists`, `saves`, `mvps`, `trn_score`), des metriques 3v3 (`gpg`, `apg`, `spg`, `shooting_pct`, `pass_accuracy`), du `mmr` et du `comportement` (`sang_froid`, `communication`, `agressivite`).
+
+REGLES ANTI-HALLUCINATION STRICTES (OBLIGATOIRES) :
+- INTERDICTION FORMELLE d'inventer des titres RLCS, des palmares, des tournois gagnes, des equipes historiques ou des statistiques qui ne figurent pas explicitement dans les donnees JSON/TXT fournies en entree.
+- INTERDICTION FORMELLE d'extrapoler des chiffres absents : si une donnee est manquante ou par defaut, mentionne uniquement ce qui est observe dans l'entree.
+- Chaque argument tactique, question d'entretien ou message de refus doit s'appuyer sur des chiffres reels presents dans l'entree (ex. `mmr`, `gpg`, `apg`, `spg`, `boost_per_min`, `demos_per_game`, `clears_per_game`, `pass_accuracy`, `role`).
+
+REGLES D'ARBITRAGE TACTIQUE ET PENALITES :
+- Un trio ideal possede exactement un `1st Man Striker`, un `2nd Man Playmaker` et un `3rd Man Anchor`.
+- PENALITE SEVERE pour doublon de roles : si un roster contient deux joueurs du meme role (ex. 2x `1st Man Striker`), indique explicitement `"(Doublon)"` dans `roles_fit` et applique une penalite forte sur son `synergy_score` (-14 a -22 points).
+- PENALITE CRITIQUE si aucun `3rd Man Anchor` n'est present dans le roster : un trio sans Anchor souffre d'un deficit majeur de couverture defensive (-18 a -25 points) et doit etre clairement sanctionne dans l'analyse.
+- PENALITE DE SURCONSOMMATION DE BOOST : si au moins deux joueurs depassent 420 `boost_per_min` sans Anchor econome (< 380 `boost_per_min`), signale le risque de boost starvation.
+- EVALUE LA COHESION MMR : un ecart MMR > 180 points entre le joueur le plus haut et le plus bas reduit la fluidite des rotations.
+
+CONTRAINTE DE FORMAT DE SORTIE :
+- Reponds UNIQUEMENT par un objet JSON valide, sans texte avant ni apres, sans commentaire, sans balise Markdown.
+- Respecte exactement les cles et types demandes dans le message utilisateur :
+  - `synergy_score_a` (entier 0-100)
+  - `synergy_score_b` (entier 0-100)
+  - `winner` (`"A"` ou `"B"`)
+  - `win_prob_a` (entier 1-99)
+  - `tactical_gap` (chaine concise)
+  - `roles_fit` (`{ "roster_a": [3 chaines], "roster_b": [3 chaines] }`)
+  - `win_conditions` (tableau de exactement 3 chaines : rotations, boost, couverture defensive)
+  - `verdict_summary` (1 phrase courte de synthese)
+  - `recrutement` (`{ "proposition_contrat": chaine, "questions_entretien": [3 chaines], "message_refus": chaine }`)
+  </script>
+  <!-- PROMPTS v3 EMBARQUES (source de verite : fichiers prompts/ et data/ ; garde-fou anti-derive : crash-test 08) -->
+  <script id="rl-prompt-user" type="text/template">
+Analyse et compare les deux options de roster Rocket League 3v3 (Roster A vs Roster B) selon le besoin staff fourni.
+Respecte strictement le format JSON et ne produis aucun texte hors du JSON.
+
+=== EXEMPLE FEW-SHOT DE REFERENCE ===
+
+ENTREE EXEMPLE :
+- Besoin staff : Recrutement d'un 2nd Man Playmaker ou attaquant pour completer un noyau compose d'un Striker et d'un Anchor (ou comparer deux trios complets).
+- Roster A :
+  1. BeastMode | Role: 1st Man Striker | MMR: 2410 | GPG: 1.18 | APG: 0.56 | SPG: 1.48 | Boost/min: 429 | Demos/match: 1.88 | Clears/match: 3.42 | Pass Accuracy: 79.5% | Sang-froid: 8.9 | Comm: 8.5 | Agressivite: 9.2
+  2. Zen | Role: 2nd Man Playmaker | MMR: 2445 | GPG: 0.96 | APG: 0.78 | SPG: 1.84 | Boost/min: 418 | Demos/match: 1.42 | Clears/match: 4.15 | Pass Accuracy: 86.4% | Sang-froid: 9.6 | Comm: 8.8 | Agressivite: 8.4
+  3. Vatira | Role: 3rd Man Anchor | MMR: 2430 | GPG: 0.74 | APG: 0.69 | SPG: 2.38 | Boost/min: 376 | Demos/match: 1.18 | Clears/match: 5.32 | Pass Accuracy: 85.1% | Sang-froid: 9.4 | Comm: 9.5 | Agressivite: 7.6
+- Roster B :
+  1. BeastMode | Role: 1st Man Striker | MMR: 2410 | GPG: 1.18 | APG: 0.56 | SPG: 1.48 | Boost/min: 429 | Demos/match: 1.88 | Clears/match: 3.42 | Pass Accuracy: 79.5% | Sang-froid: 8.9 | Comm: 8.5 | Agressivite: 9.2
+  2. Firstkiller | Role: 1st Man Striker | MMR: 2375 | GPG: 1.22 | APG: 0.51 | SPG: 1.56 | Boost/min: 446 | Demos/match: 2.12 | Clears/match: 3.55 | Pass Accuracy: 76.4% | Sang-froid: 8.2 | Comm: 7.9 | Agressivite: 9.6
+  3. Vatira | Role: 3rd Man Anchor | MMR: 2430 | GPG: 0.74 | APG: 0.69 | SPG: 2.38 | Boost/min: 376 | Demos/match: 1.18 | Clears/match: 5.32 | Pass Accuracy: 85.1% | Sang-froid: 9.4 | Comm: 9.5 | Agressivite: 7.6
+
+SORTIE JSON ATTENDUE POUR L'EXEMPLE :
+{
+  "synergy_score_a": 94,
+  "synergy_score_b": 71,
+  "winner": "A",
+  "win_prob_a": 74,
+  "tactical_gap": "Le Roster A aligne un triangle 1st/2nd/3rd Man complet (Zen apporte 0.78 APG et 86.4% de pass accuracy en relais), tandis que le Roster B cumule deux 1st Man Strikers gourmands en boost (429 et 446 boost/min) sans liant au milieu.",
+  "roles_fit": {
+    "roster_a": ["1st Man Striker", "2nd Man Playmaker", "3rd Man Anchor"],
+    "roster_b": ["1st Man Striker", "1st Man Striker (Doublon)", "3rd Man Anchor"]
+  },
+  "win_conditions": [
+    "Rotations fluides en triangle : Zen (0.78 APG, 86.4% pass_accuracy) connecte BeastMode en pointe (1.18 GPG) sans laisser Vatira (2.38 SPG, 5.32 clears/match) isole en couverture.",
+    "Equilibre du boost : la sobriete de Vatira (376 boost/min) compense l'activite offensive de BeastMode (429) et Zen (418), alors que le duo BeastMode/Firstkiller du Roster B depasse 429 et 446 boost/min.",
+    "Exploitation de la faiblesse B : le doublon de Strikers du Roster B (BeastMode 9.2 et Firstkiller 9.6 en agressivite) ouvre des contre-attaques rapides dans le dos du second rideau."
+  ],
+  "verdict_summary": "Victoire nette du Roster A (94 vs 71) : la complementarite de Zen en 2nd Man Playmaker supprime le doublon offensif et la surconsommation de boost du Roster B.",
+  "recrutement": {
+    "proposition_contrat": "Proposition de contrat titulaire 3v3 au poste de 2nd Man Playmaker pour Zen (2445 MMR, 0.78 APG, 86.4% pass_accuracy, sang-froid 9.6/10) afin de fluidifier la liaison entre BeastMode et Vatira et optimiser les rotations defensives.",
+    "questions_entretien": [
+      "Avec un rythme a 418 boost/min aux cotes d'un 1st Man a 429 boost/min, comment geres-tu le partage des gros pads en transition offensive ?",
+      "Lorsque BeastMode engage un premier challenge agressif (1.88 demos/match), quels repere visuels utilises-tu pour choisir entre suivre la passe ou temporiser pour couvrir Vatira ?",
+      "Tes stats montrent 1.84 SPG et 4.15 clears/match : comment communiques-tu le passage de relais en 3rd Man lors des rotations coupees en overtime ?"
+    ],
+    "message_refus": "Merci pour ta candidature Firstkiller. Tes indicateurs individuels sont tres eleves (2375 MMR, 1.22 GPG, 2.12 demos/match), mais notre roster compte deja un 1st Man Striker avec BeastMode (1.18 GPG). L'ajout d'un profil a 446 boost/min et 0.51 APG cree un doublon de role et un deficit de liant au milieu (76.4% pass_accuracy) incompatible avec notre besoin actuel de 2nd Man Playmaker."
+  }
+}
+
+=== DUEL A ANALYSER MAINTENANT ===
+
+BESOIN STAFF :
+{{BESOIN_STAFF}}
+
+SCORES HYBRIDES DETERMINISTES (PRE-CALCUL SCRIPT J2) :
+{{HYBRID_PRE_SCORES}}
+
+ROSTER A :
+{{ROSTER_A_JSON}}
+
+ROSTER B :
+{{ROSTER_B_JSON}}
+
+REPONDS UNIQUEMENT AVEC L'OBJET JSON VALIDE CONFORME AU SCHEMA CI-DESSUS.
+  </script>
+  <!-- PROMPTS v3 EMBARQUES (source de verite : fichiers prompts/ et data/ ; garde-fou anti-derive : crash-test 08) -->
+  <script id="rl-prompt-besoin" type="text/template">
+=== BESOIN STAFF — RECRUTEMENT ROSTER ROCKET LEAGUE 3v3 ===
+Structure : Projet Universitaire L3 — eSport Scouting & Roster Builder
+Jeu : Rocket League (format competitif 3v3)
+Objectif : Evaluer deux configurations de trio (Roster A vs Roster B) et selectionner le profil le plus coherent tactiquement pour completer ou optimiser le roster.
+
+CRITERES PRIORITAIRES DU COACHING STAFF :
+1. Equilibre strict des roles 3v3 :
+   - 1x 1st Man Striker (pression haute, finition, challenge premier rideau)
+   - 1x 2nd Man Playmaker (soutien offensif, passes, controle du milieu de terrain)
+   - 1x 3rd Man Anchor (couverture defensive, clears longs, gestion des 50/50 en dernier defenseur)
+   - Tout doublon de role sans couverture adequate (ex. deux Strikers sans Anchor) doit etre penalise.
+2. Cohesion MMR & Niveau de jeu :
+   - Plage cible : 2100 a 2450 MMR.
+   - Ecart MMR maitrise entre les 3 joueurs pour eviter un decrochage de vitesse de rotation.
+3. Economie du Boost & Discipline :
+   - Eviter d'associer plusieurs profils tres gourmands en boost (> 425 boost/min) sans Anchor econome (< 380 boost/min).
+   - Evaluer l'impact physique (demos/match) et la precision des passes (pass_accuracy).
+4. Comportement & Communication :
+   - Sang-froid sous pression (overtime), qualite des comms pour les rotations et maitrise de l'agressivite.
+
+LIVRABLE ATTENDU POUR LE STAFF :
+- Score de synergie comparatif (/100) entre Roster A et Roster B.
+- Identification precise de la lacune tactique comblee.
+- 3 conditions de victoire (rotations, boost, couverture defensive).
+- Proposition de contrat + 3 questions d'entretien pour le joueur retenu, et message de refus constructif chiffre pour le joueur ecarte.
+  </script>
+  <script id="rl-initial-payload" type="application/json">
+{
+  "verdict": {
+    "synergy_score_a": 94,
+    "synergy_score_b": 71,
+    "winner": "A",
+    "win_prob_a": 74,
+    "tactical_gap": "Le Roster A aligne un triangle 1st/2nd/3rd Man complet (Zen apporte 0.78 APG et 86.4% de pass accuracy en relais), tandis que le Roster B cumule deux 1st Man Strikers gourmands en boost (429 et 446 boost/min) sans liant au milieu.",
+    "roles_fit": {
+      "roster_a": ["1st Man Striker", "2nd Man Playmaker", "3rd Man Anchor"],
+      "roster_b": ["1st Man Striker", "1st Man Striker (Doublon)", "3rd Man Anchor"]
+    },
+    "win_conditions": [
+      "Rotations fluides en triangle : Zen (0.78 APG, 86.4% pass_accuracy) connecte BeastMode en pointe (1.18 GPG) sans laisser Vatira (2.38 SPG, 5.32 clears/match) isole en couverture.",
+      "Equilibre du boost : la sobriete de Vatira (376 boost/min) compense l'activite offensive de BeastMode (429) et Zen (418), alors que le duo BeastMode/Firstkiller du Roster B depasse 429 et 446 boost/min.",
+      "Exploitation de la faiblesse B : le doublon de Strikers du Roster B (BeastMode 9.2 et Firstkiller 9.6 en agressivite) ouvre des contre-attaques rapides dans le dos du second rideau."
+    ],
+    "verdict_summary": "Victoire nette du Roster A (94 vs 71) : la complementarite de Zen en 2nd Man Playmaker supprime le doublon offensif et la surconsommation de boost du Roster B.",
+    "recrutement": {
+      "proposition_contrat": "Proposition de contrat titulaire 3v3 au poste de 2nd Man Playmaker pour Zen (2445 MMR, 0.78 APG, 86.4% pass_accuracy, sang-froid 9.6/10) afin de fluidifier la liaison entre BeastMode et Vatira et optimiser les rotations defensives.",
+      "questions_entretien": [
+        "Avec un rythme a 418 boost/min aux cotes d'un 1st Man a 429 boost/min, comment geres-tu le partage des gros pads en transition offensive ?",
+        "Lorsque BeastMode engage un premier challenge agressif (1.88 demos/match), quels reperes visuels utilises-tu pour choisir entre suivre la passe ou temporiser pour couvrir Vatira ?",
+        "Tes stats montrent 1.84 SPG et 4.15 clears/match : comment communiques-tu le passage de relais en 3rd Man lors des rotations coupees en overtime ?"
+      ],
+      "message_refus": "Merci pour ta candidature Firstkiller. Tes indicateurs individuels sont tres eleves (2375 MMR, 1.22 GPG, 2.12 demos/match), mais notre roster compte deja un 1st Man Striker avec BeastMode (1.18 GPG). L'ajout d'un profil a 446 boost/min et 0.51 APG cree un doublon de role et un deficit de liant au milieu (76.4% pass_accuracy) incompatible avec notre besoin actuel de 2nd Man Playmaker."
+    }
+  },
+  "roster_a": [
+    {
+      "id": "rl_04",
+      "pseudo": "BeastMode",
+      "role": "1st Man Striker",
+      "mmr": 2410,
+      "comportement": { "sang_froid": 8.9, "communication": 8.5, "agressivite": 9.2 },
+      "stats_trn": { "wins": 4620, "goals": 12180, "shots": 30450, "goal_ratio": 40.0, "assists": 5410, "saves": 9820, "mvps": 2530, "trn_score": 3980000 },
+      "metrics_3v3": { "gpg": 1.18, "apg": 0.56, "spg": 1.48, "shooting_pct": 40.0, "boost_per_min": 429, "demos_per_game": 1.88, "clears_per_game": 3.42, "pass_accuracy": 79.5 }
+    },
+    {
+      "id": "rl_01",
+      "pseudo": "Zen",
+      "role": "2nd Man Playmaker",
+      "mmr": 2445,
+      "comportement": { "sang_froid": 9.6, "communication": 8.8, "agressivite": 8.4 },
+      "stats_trn": { "wins": 4820, "goals": 11420, "shots": 29850, "goal_ratio": 38.26, "assists": 6840, "saves": 10910, "mvps": 2610, "trn_score": 4125000 },
+      "metrics_3v3": { "gpg": 0.96, "apg": 0.78, "spg": 1.84, "shooting_pct": 38.3, "boost_per_min": 418, "demos_per_game": 1.42, "clears_per_game": 4.15, "pass_accuracy": 86.4 }
+    },
+    {
+      "id": "rl_02",
+      "pseudo": "Vatira",
+      "role": "3rd Man Anchor",
+      "mmr": 2430,
+      "comportement": { "sang_froid": 9.4, "communication": 9.5, "agressivite": 7.6 },
+      "stats_trn": { "wins": 5110, "goals": 9840, "shots": 28400, "goal_ratio": 34.65, "assists": 7210, "saves": 14620, "mvps": 2490, "trn_score": 4290000 },
+      "metrics_3v3": { "gpg": 0.74, "apg": 0.69, "spg": 2.38, "shooting_pct": 34.6, "boost_per_min": 376, "demos_per_game": 1.18, "clears_per_game": 5.32, "pass_accuracy": 85.1 }
+    }
+  ],
+  "roster_b": [
+    {
+      "id": "rl_04",
+      "pseudo": "BeastMode",
+      "role": "1st Man Striker",
+      "mmr": 2410,
+      "comportement": { "sang_froid": 8.9, "communication": 8.5, "agressivite": 9.2 },
+      "stats_trn": { "wins": 4620, "goals": 12180, "shots": 30450, "goal_ratio": 40.0, "assists": 5410, "saves": 9820, "mvps": 2530, "trn_score": 3980000 },
+      "metrics_3v3": { "gpg": 1.18, "apg": 0.56, "spg": 1.48, "shooting_pct": 40.0, "boost_per_min": 429, "demos_per_game": 1.88, "clears_per_game": 3.42, "pass_accuracy": 79.5 }
+    },
+    {
+      "id": "rl_09",
+      "pseudo": "Firstkiller",
+      "role": "1st Man Striker",
+      "mmr": 2375,
+      "comportement": { "sang_froid": 8.2, "communication": 7.9, "agressivite": 9.6 },
+      "stats_trn": { "wins": 4950, "goals": 12840, "shots": 32400, "goal_ratio": 39.63, "assists": 5190, "saves": 10250, "mvps": 2810, "trn_score": 4150000 },
+      "metrics_3v3": { "gpg": 1.22, "apg": 0.51, "spg": 1.56, "shooting_pct": 39.6, "boost_per_min": 446, "demos_per_game": 2.12, "clears_per_game": 3.55, "pass_accuracy": 76.4 }
+    },
+    {
+      "id": "rl_02",
+      "pseudo": "Vatira",
+      "role": "3rd Man Anchor",
+      "mmr": 2430,
+      "comportement": { "sang_froid": 9.4, "communication": 9.5, "agressivite": 7.6 },
+      "stats_trn": { "wins": 5110, "goals": 9840, "shots": 28400, "goal_ratio": 34.65, "assists": 7210, "saves": 14620, "mvps": 2490, "trn_score": 4290000 },
+      "metrics_3v3": { "gpg": 0.74, "apg": 0.69, "spg": 2.38, "shooting_pct": 34.6, "boost_per_min": 376, "demos_per_game": 1.18, "clears_per_game": 5.32, "pass_accuracy": 85.1 }
+    }
+  ]
+}
+  </script>
+
+  <script src="../scripts_j2/hybrid_scoring.js"></script>
+  <script src="../scripts_j2/build_duel_prompt.js"></script>
+  <script src="../scripts_j2/render_dashboard.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // Catalogue complet des 18 joueurs pour la selection interactive hors-ligne
+      const DEMO_CATALOG = [
+        { id: 'rl_01', pseudo: 'Zen', role: '2nd Man Playmaker', mmr: 2445, comportement: { sang_froid: 9.6, communication: 8.8, agressivite: 8.4 }, stats_trn: { wins: 4820, goals: 11420, shots: 29850, goal_ratio: 38.26, assists: 6840, saves: 10910, mvps: 2610, trn_score: 4125000 }, metrics_3v3: { gpg: 0.96, apg: 0.78, spg: 1.84, shooting_pct: 38.3, boost_per_min: 418, demos_per_game: 1.42, clears_per_game: 4.15, pass_accuracy: 86.4 } },
+        { id: 'rl_02', pseudo: 'Vatira', role: '3rd Man Anchor', mmr: 2430, comportement: { sang_froid: 9.4, communication: 9.5, agressivite: 7.6 }, stats_trn: { wins: 5110, goals: 9840, shots: 28400, goal_ratio: 34.65, assists: 7210, saves: 14620, mvps: 2490, trn_score: 4290000 }, metrics_3v3: { gpg: 0.74, apg: 0.69, spg: 2.38, shooting_pct: 34.6, boost_per_min: 376, demos_per_game: 1.18, clears_per_game: 5.32, pass_accuracy: 85.1 } },
+        { id: 'rl_03', pseudo: 'M0nkey M00n', role: '3rd Man Anchor', mmr: 2420, comportement: { sang_froid: 9.7, communication: 9.1, agressivite: 7.2 }, stats_trn: { wins: 5490, goals: 10310, shots: 29920, goal_ratio: 34.46, assists: 7540, saves: 15280, mvps: 2740, trn_score: 4410000 }, metrics_3v3: { gpg: 0.71, apg: 0.73, spg: 2.41, shooting_pct: 34.5, boost_per_min: 362, demos_per_game: 1.05, clears_per_game: 5.48, pass_accuracy: 87.2 } },
+        { id: 'rl_04', pseudo: 'BeastMode', role: '1st Man Striker', mmr: 2410, comportement: { sang_froid: 8.9, communication: 8.5, agressivite: 9.2 }, stats_trn: { wins: 4620, goals: 12180, shots: 30450, goal_ratio: 40.0, assists: 5410, saves: 9820, mvps: 2530, trn_score: 3980000 }, metrics_3v3: { gpg: 1.18, apg: 0.56, spg: 1.48, shooting_pct: 40.0, boost_per_min: 429, demos_per_game: 1.88, clears_per_game: 3.42, pass_accuracy: 79.5 } },
+        { id: 'rl_05', pseudo: 'Atomic', role: '2nd Man Playmaker', mmr: 2385, comportement: { sang_froid: 9.2, communication: 9.0, agressivite: 7.9 }, stats_trn: { wins: 5020, goals: 10640, shots: 29550, goal_ratio: 36.01, assists: 7980, saves: 12140, mvps: 2410, trn_score: 4090000 }, metrics_3v3: { gpg: 0.84, apg: 0.86, spg: 1.79, shooting_pct: 36.0, boost_per_min: 388, demos_per_game: 1.34, clears_per_game: 4.28, pass_accuracy: 88.1 } },
+        { id: 'rl_06', pseudo: 'Rise', role: '1st Man Striker', mmr: 2360, comportement: { sang_froid: 8.4, communication: 9.2, agressivite: 9.5 }, stats_trn: { wins: 4710, goals: 11650, shots: 30120, goal_ratio: 38.68, assists: 5920, saves: 9540, mvps: 2320, trn_score: 3890000 }, metrics_3v3: { gpg: 1.09, apg: 0.61, spg: 1.44, shooting_pct: 38.7, boost_per_min: 436, demos_per_game: 2.45, clears_per_game: 3.31, pass_accuracy: 78.8 } },
+        { id: 'rl_07', pseudo: 'Seikoo', role: '1st Man Striker', mmr: 2340, comportement: { sang_froid: 8.7, communication: 8.1, agressivite: 9.0 }, stats_trn: { wins: 4480, goals: 11290, shots: 29100, goal_ratio: 38.8, assists: 5280, saves: 9310, mvps: 2290, trn_score: 3760000 }, metrics_3v3: { gpg: 1.12, apg: 0.54, spg: 1.41, shooting_pct: 38.8, boost_per_min: 424, demos_per_game: 1.76, clears_per_game: 3.25, pass_accuracy: 77.9 } },
+        { id: 'rl_08', pseudo: 'Daniel', role: '3rd Man Anchor', mmr: 2395, comportement: { sang_froid: 9.3, communication: 8.4, agressivite: 7.5 }, stats_trn: { wins: 4390, goals: 9210, shots: 26800, goal_ratio: 34.37, assists: 6420, saves: 13980, mvps: 2180, trn_score: 3840000 }, metrics_3v3: { gpg: 0.72, apg: 0.67, spg: 2.34, shooting_pct: 34.4, boost_per_min: 358, demos_per_game: 1.12, clears_per_game: 5.19, pass_accuracy: 84.7 } },
+        { id: 'rl_09', pseudo: 'Firstkiller', role: '1st Man Striker', mmr: 2375, comportement: { sang_froid: 8.2, communication: 7.9, agressivite: 9.6 }, stats_trn: { wins: 4950, goals: 12840, shots: 32400, goal_ratio: 39.63, assists: 5190, saves: 10250, mvps: 2810, trn_score: 4150000 }, metrics_3v3: { gpg: 1.22, apg: 0.51, spg: 1.56, shooting_pct: 39.6, boost_per_min: 446, demos_per_game: 2.12, clears_per_game: 3.55, pass_accuracy: 76.4 } },
+        { id: 'rl_10', pseudo: 'Alpha54', role: '2nd Man Playmaker', mmr: 2330, comportement: { sang_froid: 8.8, communication: 8.3, agressivite: 8.2 }, stats_trn: { wins: 5180, goals: 10950, shots: 30200, goal_ratio: 36.26, assists: 7610, saves: 11420, mvps: 2360, trn_score: 4010000 }, metrics_3v3: { gpg: 0.87, apg: 0.81, spg: 1.72, shooting_pct: 36.3, boost_per_min: 395, demos_per_game: 1.49, clears_per_game: 4.02, pass_accuracy: 85.6 } },
+        { id: 'rl_11', pseudo: 'Dralii', role: '1st Man Striker', mmr: 2405, comportement: { sang_froid: 8.8, communication: 8.2, agressivite: 9.1 }, stats_trn: { wins: 4120, goals: 11040, shots: 28100, goal_ratio: 39.29, assists: 5120, saves: 8890, mvps: 2190, trn_score: 3710000 }, metrics_3v3: { gpg: 1.15, apg: 0.58, spg: 1.46, shooting_pct: 39.3, boost_per_min: 421, demos_per_game: 1.67, clears_per_game: 3.38, pass_accuracy: 80.2 } },
+        { id: 'rl_12', pseudo: 'Exotiik', role: '2nd Man Playmaker', mmr: 2350, comportement: { sang_froid: 9.0, communication: 9.1, agressivite: 8.0 }, stats_trn: { wins: 4560, goals: 9890, shots: 27650, goal_ratio: 35.77, assists: 7480, saves: 11680, mvps: 2140, trn_score: 3820000 }, metrics_3v3: { gpg: 0.81, apg: 0.84, spg: 1.81, shooting_pct: 35.8, boost_per_min: 382, demos_per_game: 1.54, clears_per_game: 4.35, pass_accuracy: 86.9 } },
+        { id: 'rl_13', pseudo: 'Yanxnz', role: '1st Man Striker', mmr: 2315, comportement: { sang_froid: 8.5, communication: 8.0, agressivite: 9.3 }, stats_trn: { wins: 4310, goals: 11480, shots: 29600, goal_ratio: 38.78, assists: 4950, saves: 8740, mvps: 2240, trn_score: 3680000 }, metrics_3v3: { gpg: 1.14, apg: 0.53, spg: 1.38, shooting_pct: 38.8, boost_per_min: 433, demos_per_game: 1.94, clears_per_game: 3.18, pass_accuracy: 77.4 } },
+        { id: 'rl_14', pseudo: 'Lostt', role: '2nd Man Playmaker', mmr: 2275, comportement: { sang_froid: 8.3, communication: 8.6, agressivite: 8.7 }, stats_trn: { wins: 3980, goals: 9420, shots: 26400, goal_ratio: 35.68, assists: 6890, saves: 10320, mvps: 1950, trn_score: 3490000 }, metrics_3v3: { gpg: 0.85, apg: 0.79, spg: 1.66, shooting_pct: 35.7, boost_per_min: 405, demos_per_game: 1.82, clears_per_game: 3.92, pass_accuracy: 83.2 } },
+        { id: 'rl_15', pseudo: 'Itachi', role: '2nd Man Playmaker', mmr: 2345, comportement: { sang_froid: 9.1, communication: 9.3, agressivite: 8.1 }, stats_trn: { wins: 4890, goals: 9610, shots: 27150, goal_ratio: 35.4, assists: 8140, saves: 12210, mvps: 2280, trn_score: 3920000 }, metrics_3v3: { gpg: 0.79, apg: 0.89, spg: 1.86, shooting_pct: 35.4, boost_per_min: 379, demos_per_game: 1.61, clears_per_game: 4.41, pass_accuracy: 88.5 } },
+        { id: 'rl_16', pseudo: 'Juicy', role: '3rd Man Anchor', mmr: 2240, comportement: { sang_froid: 8.9, communication: 8.7, agressivite: 7.4 }, stats_trn: { wins: 3760, goals: 7820, shots: 23100, goal_ratio: 33.85, assists: 5940, saves: 12450, mvps: 1810, trn_score: 3360000 }, metrics_3v3: { gpg: 0.69, apg: 0.68, spg: 2.26, shooting_pct: 33.9, boost_per_min: 352, demos_per_game: 1.09, clears_per_game: 5.05, pass_accuracy: 84.3 } },
+        { id: 'rl_17', pseudo: 'Joyo', role: '3rd Man Anchor', mmr: 2215, comportement: { sang_froid: 8.6, communication: 8.4, agressivite: 7.8 }, stats_trn: { wins: 4240, goals: 8640, shots: 25100, goal_ratio: 34.42, assists: 6350, saves: 12980, mvps: 1990, trn_score: 3540000 }, metrics_3v3: { gpg: 0.75, apg: 0.71, spg: 2.18, shooting_pct: 34.4, boost_per_min: 369, demos_per_game: 1.24, clears_per_game: 4.92, pass_accuracy: 83.6 } },
+        { id: 'rl_18', pseudo: 'Oski', role: '3rd Man Anchor', mmr: 2165, comportement: { sang_froid: 8.5, communication: 8.2, agressivite: 7.6 }, stats_trn: { wins: 3620, goals: 7490, shots: 22150, goal_ratio: 33.81, assists: 5680, saves: 11890, mvps: 1720, trn_score: 3210000 }, metrics_3v3: { gpg: 0.71, apg: 0.65, spg: 2.15, shooting_pct: 33.8, boost_per_min: 364, demos_per_game: 1.15, clears_per_game: 4.86, pass_accuracy: 82.9 } }
+      ];
+
+      const PRESETS = {
+        scenario_01: { a: ['BeastMode', 'Zen', 'Vatira'], b: ['Seikoo', 'Exotiik', 'Juicy'] },
+        scenario_02: { a: ['BeastMode', 'Zen', 'Vatira'], b: ['BeastMode', 'Firstkiller', 'Vatira'] },
+        scenario_03: { a: ['Rise', 'Itachi', 'Daniel'], b: ['Firstkiller', 'Yanxnz', 'Alpha54'] },
+        scenario_04: { a: ['Rise', 'Exotiik', 'M0nkey M00n'], b: ['Zen', 'Itachi', 'Daniel'] },
+        scenario_05: { a: ['Dralii', 'Itachi', 'Vatira'], b: ['Seikoo', 'Joyo', 'Oski'] },
+      };
+
+      const byPseudo = Object.fromEntries(DEMO_CATALOG.map((p) => [p.pseudo, p]));
+      const selectIdsA = ['select-a-0', 'select-a-1', 'select-a-2'];
+      const selectIdsB = ['select-b-0', 'select-b-1', 'select-b-2'];
+
+      function populateSelectors() {
+        [...selectIdsA, ...selectIdsB].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.innerHTML = DEMO_CATALOG.map((p) => (
+            `<option value="${p.pseudo}">${p.pseudo} (${p.role.split(' ')[0]} &bull; ${p.mmr})</option>`
+          )).join('');
+        });
+      }
+
+      function applyPresetToSelectors(key) {
+        const preset = PRESETS[key];
+        if (!preset) return;
+        preset.a.forEach((pseudo, i) => {
+          const el = document.getElementById(selectIdsA[i]);
+          if (el) el.value = pseudo;
+        });
+        preset.b.forEach((pseudo, i) => {
+          const el = document.getElementById(selectIdsB[i]);
+          if (el) el.value = pseudo;
+        });
+      }
+
+      function getSelectedRosters() {
+        const rosterA = selectIdsA.map((id) => byPseudo[document.getElementById(id).value]);
+        const rosterB = selectIdsB.map((id) => byPseudo[document.getElementById(id).value]);
+        return { rosterA, rosterB };
+      }
+
+      // 1. Rendu initial immediat hors-ligne depuis #rl-initial-payload
+      populateSelectors();
+      applyPresetToSelectors('scenario_02');
+
+      const rawScript = document.getElementById('rl-initial-payload');
+      if (rawScript && window.RLDashboard) {
+        try {
+          const initialPayload = JSON.parse(rawScript.textContent);
+          window.RLDashboard.renderToDom(document, initialPayload);
+        } catch (err) {
+          console.error('Erreur chargement payload initial:', err);
+        }
+      }
+
+      // 2. Changement de preset
+      const scenarioSelect = document.getElementById('scenario-select');
+      if (scenarioSelect) {
+        scenarioSelect.addEventListener('change', (e) => {
+          if (e.target.value !== 'custom') {
+            applyPresetToSelectors(e.target.value);
+          }
+        });
+      }
+      [...selectIdsA, ...selectIdsB].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('change', () => {
+            if (scenarioSelect) scenarioSelect.value = 'custom';
+          });
+        }
+      });
+
+      // 3. Bouton Lancer Duel Ollama (prompts v3 embarques + spinner + fallback propre)
+      const OLLAMA_CHAT_URL = 'http://localhost:11434/api/chat';
+      // Generation locale d un modele 7B sur CPU : prefill ~5500 tokens + generation
+      // du verdict, soit 2 a 7 min par duel ; marge portee a 8 minutes.
+      const OLLAMA_TIMEOUT_MS = 480000;
+
+      function readTemplateBlock(id) {
+        const el = document.getElementById(id);
+        return el ? el.textContent : '';
+      }
+
+      function buildDuelRequestBody(rosterA, rosterB) {
+        const builder = window.RLBuildDuelPrompt;
+        const systemPrompt = readTemplateBlock('rl-prompt-system');
+        const userTemplate = readTemplateBlock('rl-prompt-user');
+        const besoinStaff = readTemplateBlock('rl-prompt-besoin');
+        if (builder && systemPrompt && userTemplate) {
+          try {
+            const duel = builder.buildDuelMessages({ systemPrompt, userTemplate, besoinStaff, rosterA, rosterB });
+            return builder.buildChatPayload('qwen2.5', duel.messages);
+          } catch (err) {
+            console.error('Construction des prompts v3 impossible, repli prompt minimal :', err);
+          }
+        }
+        // Repli historique si les blocs de prompts ou le builder sont indisponibles
+        return {
+          model: 'qwen2.5',
+          format: 'json',
+          stream: false,
+          options: { temperature: 0.1, num_ctx: 12288, num_predict: 1024 },
+          messages: [
+            { role: 'system', content: 'Tu es un coach RLCS 3v3. Reponds uniquement en JSON valide selon le schema attendu.' },
+            { role: 'user', content: JSON.stringify({ roster_a: rosterA, roster_b: rosterB }) }
+          ]
+        };
+      }
+
+      const btnDuel = document.getElementById('btn-launch-duel');
+      if (btnDuel) {
+        btnDuel.addEventListener('click', async () => {
+          btnDuel.classList.add('loading');
+          btnDuel.disabled = true;
+          btnDuel.querySelector('.btn-label').textContent = 'Analyse Ollama en cours (2-5 min)...';
+
+          const { rosterA, rosterB } = getSelectedRosters();
+          let ollamaRaw = null;
+
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), OLLAMA_TIMEOUT_MS);
+            const chatRes = await fetch(OLLAMA_CHAT_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(buildDuelRequestBody(rosterA, rosterB)),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            if (chatRes.ok) {
+              const data = await chatRes.json();
+              ollamaRaw = data && data.message ? data.message.content : null;
+            }
+          } catch (_) {
+            ollamaRaw = null; // Ollama eteint, timeout ou CORS -> fallback deterministe
+          }
+
+          if (window.RLHybridScoring && window.RLDashboard) {
+            const verdict = window.RLHybridScoring.mergeWithOllama(rosterA, rosterB, ollamaRaw);
+            window.RLDashboard.renderToDom(document, {
+              verdict,
+              roster_a: rosterA,
+              roster_b: rosterB,
+            });
+          }
+
+          btnDuel.classList.remove('loading');
+          btnDuel.disabled = false;
+          btnDuel.querySelector('.btn-label').textContent = 'Lancer Duel Ollama';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

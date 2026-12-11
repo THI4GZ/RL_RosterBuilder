@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Exotiik
+================================================
+Pseudo: Exotiik
+Role 3v3: 2nd Man Playmaker
+MMR: 2350
+
+[COMPORTEMENT]
+Sang-froid: 9/10
+Communication: 9.1/10
+Agressivite: 8/10
+Notes: Soutien tres fiable au milieu, temporise efficacement pour permettre les rotations completes.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4560
+Goals: 9890
+Shots: 27650
+Goal Ratio: 35.77%
+Assists: 7480
+Saves: 11680
+MVPs: 2140
+TRN Score: 3820000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.81
+APG (Passes/match): 0.84
+SPG (Arrets/match): 1.81
+Shooting %: 35.8%
+Boost/min: 382
+Demos/match: 1.54
+Clears/match: 4.35
+Pass Accuracy: 86.9%

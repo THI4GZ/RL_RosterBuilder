@@ -1,0 +1,30 @@
+{
+  "pseudo": "BuggedPlayer_404",
+  "role": "",
+  "mmr": -500,
+  "comportement": {
+    "sang_froid": -3,
+    "communication": 99,
+    "agressivite": "NaN"
+  },
+  "stats_trn": {
+    "wins": -12,
+    "goals": -50,
+    "shots": 0,
+    "goal_ratio": 148.5,
+    "assists": -5,
+    "saves": -1,
+    "mvps": -9,
+    "trn_score": -10000
+  },
+  "metrics_3v3": {
+    "gpg": -2.4,
+    "apg": "invalid",
+    "spg": -0.5,
+    "shooting_pct": 250,
+    "boost_per_min": -120,
+    "demos_per_game": -4,
+    "clears_per_game": -1,
+    "pass_accuracy": 180
+  }
+}

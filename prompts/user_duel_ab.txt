@@ -1,0 +1,59 @@
+Analyse et compare les deux options de roster Rocket League 3v3 (Roster A vs Roster B) selon le besoin staff fourni.
+Respecte strictement le format JSON et ne produis aucun texte hors du JSON.
+
+=== EXEMPLE FEW-SHOT DE REFERENCE ===
+
+ENTREE EXEMPLE :
+- Besoin staff : Recrutement d'un 2nd Man Playmaker ou attaquant pour completer un noyau compose d'un Striker et d'un Anchor (ou comparer deux trios complets).
+- Roster A :
+  1. BeastMode | Role: 1st Man Striker | MMR: 2410 | GPG: 1.18 | APG: 0.56 | SPG: 1.48 | Boost/min: 429 | Demos/match: 1.88 | Clears/match: 3.42 | Pass Accuracy: 79.5% | Sang-froid: 8.9 | Comm: 8.5 | Agressivite: 9.2
+  2. Zen | Role: 2nd Man Playmaker | MMR: 2445 | GPG: 0.96 | APG: 0.78 | SPG: 1.84 | Boost/min: 418 | Demos/match: 1.42 | Clears/match: 4.15 | Pass Accuracy: 86.4% | Sang-froid: 9.6 | Comm: 8.8 | Agressivite: 8.4
+  3. Vatira | Role: 3rd Man Anchor | MMR: 2430 | GPG: 0.74 | APG: 0.69 | SPG: 2.38 | Boost/min: 376 | Demos/match: 1.18 | Clears/match: 5.32 | Pass Accuracy: 85.1% | Sang-froid: 9.4 | Comm: 9.5 | Agressivite: 7.6
+- Roster B :
+  1. BeastMode | Role: 1st Man Striker | MMR: 2410 | GPG: 1.18 | APG: 0.56 | SPG: 1.48 | Boost/min: 429 | Demos/match: 1.88 | Clears/match: 3.42 | Pass Accuracy: 79.5% | Sang-froid: 8.9 | Comm: 8.5 | Agressivite: 9.2
+  2. Firstkiller | Role: 1st Man Striker | MMR: 2375 | GPG: 1.22 | APG: 0.51 | SPG: 1.56 | Boost/min: 446 | Demos/match: 2.12 | Clears/match: 3.55 | Pass Accuracy: 76.4% | Sang-froid: 8.2 | Comm: 7.9 | Agressivite: 9.6
+  3. Vatira | Role: 3rd Man Anchor | MMR: 2430 | GPG: 0.74 | APG: 0.69 | SPG: 2.38 | Boost/min: 376 | Demos/match: 1.18 | Clears/match: 5.32 | Pass Accuracy: 85.1% | Sang-froid: 9.4 | Comm: 9.5 | Agressivite: 7.6
+
+SORTIE JSON ATTENDUE POUR L'EXEMPLE :
+{
+  "synergy_score_a": 94,
+  "synergy_score_b": 71,
+  "winner": "A",
+  "win_prob_a": 74,
+  "tactical_gap": "Le Roster A aligne un triangle 1st/2nd/3rd Man complet (Zen apporte 0.78 APG et 86.4% de pass accuracy en relais), tandis que le Roster B cumule deux 1st Man Strikers gourmands en boost (429 et 446 boost/min) sans liant au milieu.",
+  "roles_fit": {
+    "roster_a": ["1st Man Striker", "2nd Man Playmaker", "3rd Man Anchor"],
+    "roster_b": ["1st Man Striker", "1st Man Striker (Doublon)", "3rd Man Anchor"]
+  },
+  "win_conditions": [
+    "Rotations fluides en triangle : Zen (0.78 APG, 86.4% pass_accuracy) connecte BeastMode en pointe (1.18 GPG) sans laisser Vatira (2.38 SPG, 5.32 clears/match) isole en couverture.",
+    "Equilibre du boost : la sobriete de Vatira (376 boost/min) compense l'activite offensive de BeastMode (429) et Zen (418), alors que le duo BeastMode/Firstkiller du Roster B depasse 429 et 446 boost/min.",
+    "Exploitation de la faiblesse B : le doublon de Strikers du Roster B (BeastMode 9.2 et Firstkiller 9.6 en agressivite) ouvre des contre-attaques rapides dans le dos du second rideau."
+  ],
+  "verdict_summary": "Victoire nette du Roster A (94 vs 71) : la complementarite de Zen en 2nd Man Playmaker supprime le doublon offensif et la surconsommation de boost du Roster B.",
+  "recrutement": {
+    "proposition_contrat": "Proposition de contrat titulaire 3v3 au poste de 2nd Man Playmaker pour Zen (2445 MMR, 0.78 APG, 86.4% pass_accuracy, sang-froid 9.6/10) afin de fluidifier la liaison entre BeastMode et Vatira et optimiser les rotations defensives.",
+    "questions_entretien": [
+      "Avec un rythme a 418 boost/min aux cotes d'un 1st Man a 429 boost/min, comment geres-tu le partage des gros pads en transition offensive ?",
+      "Lorsque BeastMode engage un premier challenge agressif (1.88 demos/match), quels repere visuels utilises-tu pour choisir entre suivre la passe ou temporiser pour couvrir Vatira ?",
+      "Tes stats montrent 1.84 SPG et 4.15 clears/match : comment communiques-tu le passage de relais en 3rd Man lors des rotations coupees en overtime ?"
+    ],
+    "message_refus": "Merci pour ta candidature Firstkiller. Tes indicateurs individuels sont tres eleves (2375 MMR, 1.22 GPG, 2.12 demos/match), mais notre roster compte deja un 1st Man Striker avec BeastMode (1.18 GPG). L'ajout d'un profil a 446 boost/min et 0.51 APG cree un doublon de role et un deficit de liant au milieu (76.4% pass_accuracy) incompatible avec notre besoin actuel de 2nd Man Playmaker."
+  }
+}
+
+=== DUEL A ANALYSER MAINTENANT ===
+
+BESOIN STAFF :
+{{BESOIN_STAFF}}
+
+SCORES HYBRIDES DETERMINISTES (PRE-CALCUL SCRIPT J2) :
+{{HYBRID_PRE_SCORES}}
+
+ROSTER A :
+{{ROSTER_A_JSON}}
+
+ROSTER B :
+{{ROSTER_B_JSON}}
+
+REPONDS UNIQUEMENT AVEC L'OBJET JSON VALIDE CONFORME AU SCHEMA CI-DESSUS.

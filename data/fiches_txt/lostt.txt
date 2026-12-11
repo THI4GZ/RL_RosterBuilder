@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Lostt
+================================================
+Pseudo: Lostt
+Role 3v3: 2nd Man Playmaker
+MMR: 2275
+
+[COMPORTEMENT]
+Sang-froid: 8.3/10
+Communication: 8.6/10
+Agressivite: 8.7/10
+Notes: Jeu agressif en second rideau, coupe bien les lignes de degagement adverses.
+
+[STATS RL TRACKER (TRN)]
+Wins: 3980
+Goals: 9420
+Shots: 26400
+Goal Ratio: 35.68%
+Assists: 6890
+Saves: 10320
+MVPs: 1950
+TRN Score: 3490000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.85
+APG (Passes/match): 0.79
+SPG (Arrets/match): 1.66
+Shooting %: 35.7%
+Boost/min: 405
+Demos/match: 1.82
+Clears/match: 3.92
+Pass Accuracy: 83.2%

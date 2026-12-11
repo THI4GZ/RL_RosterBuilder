@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Yanxnz
+================================================
+Pseudo: Yanxnz
+Role 3v3: 1st Man Striker
+MMR: 2315
+
+[COMPORTEMENT]
+Sang-froid: 8.5/10
+Communication: 8/10
+Agressivite: 9.3/10
+Notes: Tres dangereux en contre-attaque et sur les tirs puissants, exige une couverture arriere rigoureuse.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4310
+Goals: 11480
+Shots: 29600
+Goal Ratio: 38.78%
+Assists: 4950
+Saves: 8740
+MVPs: 2240
+TRN Score: 3680000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.14
+APG (Passes/match): 0.53
+SPG (Arrets/match): 1.38
+Shooting %: 38.8%
+Boost/min: 433
+Demos/match: 1.94
+Clears/match: 3.18
+Pass Accuracy: 77.4%

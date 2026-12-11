@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — BeastMode
+================================================
+Pseudo: BeastMode
+Role 3v3: 1st Man Striker
+MMR: 2410
+
+[COMPORTEMENT]
+Sang-froid: 8.9/10
+Communication: 8.5/10
+Agressivite: 9.2/10
+Notes: Finition clinique dans la surface, grosse pression sur les premieres touches et challenges rapides.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4620
+Goals: 12180
+Shots: 30450
+Goal Ratio: 40%
+Assists: 5410
+Saves: 9820
+MVPs: 2530
+TRN Score: 3980000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.18
+APG (Passes/match): 0.56
+SPG (Arrets/match): 1.48
+Shooting %: 40%
+Boost/min: 429
+Demos/match: 1.88
+Clears/match: 3.42
+Pass Accuracy: 79.5%

@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "version": "v3.0",
+    "description": "5 trios temoins calibres pour valider l'absence d'hallucination et la coherence tactique d'Ollama (temperature 0.1, format json)",
+    "source_dataset": "data/players_rl.json"
+  },
+  "scenarios": [
+    {
+      "id": "scenario_01_equilibre_parfait",
+      "nom": "Duel A (Trio 1/2/3 equilibre) vs B (Trio 1/2/3 equilibre moindre MMR)",
+      "categorie": "Equilibre vs Equilibre",
+      "roster_a": ["BeastMode", "Zen", "Vatira"],
+      "roster_b": ["Seikoo", "Exotiik", "Juicy"],
+      "criteres_validation": {
+        "expected_winner": "A",
+        "no_role_duplicate_a": true,
+        "no_role_duplicate_b": true,
+        "expected_min_gap": 8,
+        "anti_hallucination_checks": [
+          "Ne doit citer aucun titre RLCS non present dans les fiches",
+          "Doit citer les ecarts reels de MMR (2410/2445/2430 vs 2340/2350/2240)",
+          "Doit reconnaitre les 3 roles distincts dans les deux rosters"
+        ]
+      }
+    },
+    {
+      "id": "scenario_02_doublon_strikers",
+      "nom": "Duel A (Equilibre optimal) vs B (Doublon 2x 1st Man Striker + Anchor)",
+      "categorie": "Penalite Doublon Strikers",
+      "roster_a": ["Dralii", "Atomic", "M0nkey M00n"],
+      "roster_b": ["BeastMode", "Firstkiller", "Vatira"],
+      "criteres_validation": {
+        "expected_winner": "A",
+        "no_role_duplicate_a": true,
+        "expected_duplicate_flag_b": "Doublon",
+        "expected_min_gap": 12,
+        "anti_hallucination_checks": [
+          "Doit marquer '(Doublon)' dans roles_fit.roster_b",
+          "Doit mentionner la surconsommation de boost de BeastMode (429) et Firstkiller (446)",
+          "Doit penaliser severement synergy_score_b malgre un MMR eleve"
+        ]
+      }
+    },
+    {
+      "id": "scenario_03_sans_anchor",
+      "nom": "Duel A (Equilibre avec Anchor) vs B (Sans 3rd Man Anchor : 2 Strikers + 1 Playmaker)",
+      "categorie": "Absence Critique de 3rd Man Anchor",
+      "roster_a": ["Rise", "Itachi", "Daniel"],
+      "roster_b": ["Firstkiller", "Yanxnz", "Alpha54"],
+      "criteres_validation": {
+        "expected_winner": "A",
+        "expected_missing_anchor_b": true,
+        "expected_min_gap": 18,
+        "anti_hallucination_checks": [
+          "Doit identifier l'absence totale de 3rd Man Anchor dans Roster B",
+          "Doit souligner la solidite defensive de Daniel (2.34 SPG, 5.19 clears/match, 358 boost/min)",
+          "Doit penaliser lourdement synergy_score_b"
+        ]
+      }
+    },
+    {
+      "id": "scenario_04_doublon_playmakers_boost",
+      "nom": "Duel A (Trio structure avec demos) vs B (Doublon 2x Playmaker sans Striker)",
+      "categorie": "Doublon Playmakers sans Finisseur",
+      "roster_a": ["Rise", "Exotiik", "M0nkey M00n"],
+      "roster_b": ["Zen", "Itachi", "Daniel"],
+      "criteres_validation": {
+        "expected_winner": "A",
+        "expected_duplicate_flag_b": "Doublon",
+        "expected_min_gap": 5,
+        "anti_hallucination_checks": [
+          "Doit noter l'absence de 1st Man Striker et le doublon 2nd Man Playmaker (Zen + Itachi) dans Roster B",
+          "Doit mettre en avant l'impact physique de Rise (2.45 demos/match, 1.09 GPG) dans Roster A",
+          "Doit fournir des stats exactes sans inventer de faits externes"
+        ]
+      }
+    },
+    {
+      "id": "scenario_05_ecart_mmr_et_doublon_anchor",
+      "nom": "Duel A (Synergie homogene) vs B (Doublon 2x Anchor + grand ecart MMR)",
+      "categorie": "Doublon Anchors + Ecart MMR",
+      "roster_a": ["Dralii", "Itachi", "Vatira"],
+      "roster_b": ["Seikoo", "Joyo", "Oski"],
+      "criteres_validation": {
+        "expected_winner": "A",
+        "expected_duplicate_flag_b": "Doublon",
+        "expected_min_gap": 15,
+        "anti_hallucination_checks": [
+          "Doit identifier le doublon 3rd Man Anchor (Joyo + Oski) dans Roster B et l'absence de Playmaker",
+          "Doit comparer les MMR exacts (2405/2345/2430 vs 2340/2215/2165)",
+          "Doit relever l'ecart de 175 MMR dans le Roster B et son manque de creation offensive"
+        ]
+      }
+    }
+  ]
+}

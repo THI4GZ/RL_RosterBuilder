@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Juicy
+================================================
+Pseudo: Juicy
+Role 3v3: 3rd Man Anchor
+MMR: 2240
+
+[COMPORTEMENT]
+Sang-froid: 8.9/10
+Communication: 8.7/10
+Agressivite: 7.4/10
+Notes: Profil defensif discipline, bonne gestion des petits pads pour rester en position sur la ligne arriere.
+
+[STATS RL TRACKER (TRN)]
+Wins: 3760
+Goals: 7820
+Shots: 23100
+Goal Ratio: 33.85%
+Assists: 5940
+Saves: 12450
+MVPs: 1810
+TRN Score: 3360000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.69
+APG (Passes/match): 0.68
+SPG (Arrets/match): 2.26
+Shooting %: 33.9%
+Boost/min: 352
+Demos/match: 1.09
+Clears/match: 5.05
+Pass Accuracy: 84.3%

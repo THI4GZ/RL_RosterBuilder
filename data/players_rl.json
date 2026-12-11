@@ -1,0 +1,578 @@
+[
+  {
+    "id": "rl_01",
+    "pseudo": "Zen",
+    "role": "2nd Man Playmaker",
+    "mmr": 2445,
+    "comportement": {
+      "sang_froid": 9.6,
+      "communication": 8.8,
+      "agressivite": 8.4,
+      "notes": "Prise de decision ultra-rapide, controle aerien propre sous pression, grande constance en overtime."
+    },
+    "stats_trn": {
+      "wins": 4820,
+      "goals": 11420,
+      "shots": 29850,
+      "goal_ratio": 38.26,
+      "assists": 6840,
+      "saves": 10910,
+      "mvps": 2610,
+      "trn_score": 4125000
+    },
+    "metrics_3v3": {
+      "gpg": 0.96,
+      "apg": 0.78,
+      "spg": 1.84,
+      "shooting_pct": 38.3,
+      "boost_per_min": 418,
+      "demos_per_game": 1.42,
+      "clears_per_game": 4.15,
+      "pass_accuracy": 86.4
+    }
+  },
+  {
+    "id": "rl_02",
+    "pseudo": "Vatira",
+    "role": "3rd Man Anchor",
+    "mmr": 2430,
+    "comportement": {
+      "sang_froid": 9.4,
+      "communication": 9.5,
+      "agressivite": 7.6,
+      "notes": "Lecture defensive d'elite, maitrise des 50/50 en dernier defenseur, voix structurante sur les rotations."
+    },
+    "stats_trn": {
+      "wins": 5110,
+      "goals": 9840,
+      "shots": 28400,
+      "goal_ratio": 34.65,
+      "assists": 7210,
+      "saves": 14620,
+      "mvps": 2490,
+      "trn_score": 4290000
+    },
+    "metrics_3v3": {
+      "gpg": 0.74,
+      "apg": 0.69,
+      "spg": 2.38,
+      "shooting_pct": 34.6,
+      "boost_per_min": 376,
+      "demos_per_game": 1.18,
+      "clears_per_game": 5.32,
+      "pass_accuracy": 85.1
+    }
+  },
+  {
+    "id": "rl_03",
+    "pseudo": "M0nkey M00n",
+    "role": "3rd Man Anchor",
+    "mmr": 2420,
+    "comportement": {
+      "sang_froid": 9.7,
+      "communication": 9.1,
+      "agressivite": 7.2,
+      "notes": "Gestion du tempo exemplaire, relances longues precises et zero sur-engagement inutile."
+    },
+    "stats_trn": {
+      "wins": 5490,
+      "goals": 10310,
+      "shots": 29920,
+      "goal_ratio": 34.46,
+      "assists": 7540,
+      "saves": 15280,
+      "mvps": 2740,
+      "trn_score": 4410000
+    },
+    "metrics_3v3": {
+      "gpg": 0.71,
+      "apg": 0.73,
+      "spg": 2.41,
+      "shooting_pct": 34.5,
+      "boost_per_min": 362,
+      "demos_per_game": 1.05,
+      "clears_per_game": 5.48,
+      "pass_accuracy": 87.2
+    }
+  },
+  {
+    "id": "rl_04",
+    "pseudo": "BeastMode",
+    "role": "1st Man Striker",
+    "mmr": 2410,
+    "comportement": {
+      "sang_froid": 8.9,
+      "communication": 8.5,
+      "agressivite": 9.2,
+      "notes": "Finition clinique dans la surface, grosse pression sur les premieres touches et challenges rapides."
+    },
+    "stats_trn": {
+      "wins": 4620,
+      "goals": 12180,
+      "shots": 30450,
+      "goal_ratio": 40.0,
+      "assists": 5410,
+      "saves": 9820,
+      "mvps": 2530,
+      "trn_score": 3980000
+    },
+    "metrics_3v3": {
+      "gpg": 1.18,
+      "apg": 0.56,
+      "spg": 1.48,
+      "shooting_pct": 40.0,
+      "boost_per_min": 429,
+      "demos_per_game": 1.88,
+      "clears_per_game": 3.42,
+      "pass_accuracy": 79.5
+    }
+  },
+  {
+    "id": "rl_05",
+    "pseudo": "Atomic",
+    "role": "2nd Man Playmaker",
+    "mmr": 2385,
+    "comportement": {
+      "sang_froid": 9.2,
+      "communication": 9.0,
+      "agressivite": 7.9,
+      "notes": "Excellent liant entre attaque et defense, placement fiable sur les rebonds de backboard."
+    },
+    "stats_trn": {
+      "wins": 5020,
+      "goals": 10640,
+      "shots": 29550,
+      "goal_ratio": 36.01,
+      "assists": 7980,
+      "saves": 12140,
+      "mvps": 2410,
+      "trn_score": 4090000
+    },
+    "metrics_3v3": {
+      "gpg": 0.84,
+      "apg": 0.86,
+      "spg": 1.79,
+      "shooting_pct": 36.0,
+      "boost_per_min": 388,
+      "demos_per_game": 1.34,
+      "clears_per_game": 4.28,
+      "pass_accuracy": 88.1
+    }
+  },
+  {
+    "id": "rl_06",
+    "pseudo": "Rise",
+    "role": "1st Man Striker",
+    "mmr": 2360,
+    "comportement": {
+      "sang_froid": 8.4,
+      "communication": 9.2,
+      "agressivite": 9.5,
+      "notes": "Pression constante en pointe, fort impact physique et demolitions ciblees sur le gardien adverse."
+    },
+    "stats_trn": {
+      "wins": 4710,
+      "goals": 11650,
+      "shots": 30120,
+      "goal_ratio": 38.68,
+      "assists": 5920,
+      "saves": 9540,
+      "mvps": 2320,
+      "trn_score": 3890000
+    },
+    "metrics_3v3": {
+      "gpg": 1.09,
+      "apg": 0.61,
+      "spg": 1.44,
+      "shooting_pct": 38.7,
+      "boost_per_min": 436,
+      "demos_per_game": 2.45,
+      "clears_per_game": 3.31,
+      "pass_accuracy": 78.8
+    }
+  },
+  {
+    "id": "rl_07",
+    "pseudo": "Seikoo",
+    "role": "1st Man Striker",
+    "mmr": 2340,
+    "comportement": {
+      "sang_froid": 8.7,
+      "communication": 8.1,
+      "agressivite": 9.0,
+      "notes": "Attaquant explosif sur les flip resets et tirs angles fermes, efficace en transition rapide."
+    },
+    "stats_trn": {
+      "wins": 4480,
+      "goals": 11290,
+      "shots": 29100,
+      "goal_ratio": 38.8,
+      "assists": 5280,
+      "saves": 9310,
+      "mvps": 2290,
+      "trn_score": 3760000
+    },
+    "metrics_3v3": {
+      "gpg": 1.12,
+      "apg": 0.54,
+      "spg": 1.41,
+      "shooting_pct": 38.8,
+      "boost_per_min": 424,
+      "demos_per_game": 1.76,
+      "clears_per_game": 3.25,
+      "pass_accuracy": 77.9
+    }
+  },
+  {
+    "id": "rl_08",
+    "pseudo": "Daniel",
+    "role": "3rd Man Anchor",
+    "mmr": 2395,
+    "comportement": {
+      "sang_froid": 9.3,
+      "communication": 8.4,
+      "agressivite": 7.5,
+      "notes": "Defense solide sur la ligne de but, sorties propres vers les ailes et economie de boost remarquable."
+    },
+    "stats_trn": {
+      "wins": 4390,
+      "goals": 9210,
+      "shots": 26800,
+      "goal_ratio": 34.37,
+      "assists": 6420,
+      "saves": 13980,
+      "mvps": 2180,
+      "trn_score": 3840000
+    },
+    "metrics_3v3": {
+      "gpg": 0.72,
+      "apg": 0.67,
+      "spg": 2.34,
+      "shooting_pct": 34.4,
+      "boost_per_min": 358,
+      "demos_per_game": 1.12,
+      "clears_per_game": 5.19,
+      "pass_accuracy": 84.7
+    }
+  },
+  {
+    "id": "rl_09",
+    "pseudo": "Firstkiller",
+    "role": "1st Man Striker",
+    "mmr": 2375,
+    "comportement": {
+      "sang_froid": 8.2,
+      "communication": 7.9,
+      "agressivite": 9.6,
+      "notes": "Volume offensif tres eleve en solo play et double taps, tendance a consommer beaucoup de boost."
+    },
+    "stats_trn": {
+      "wins": 4950,
+      "goals": 12840,
+      "shots": 32400,
+      "goal_ratio": 39.63,
+      "assists": 5190,
+      "saves": 10250,
+      "mvps": 2810,
+      "trn_score": 4150000
+    },
+    "metrics_3v3": {
+      "gpg": 1.22,
+      "apg": 0.51,
+      "spg": 1.56,
+      "shooting_pct": 39.6,
+      "boost_per_min": 446,
+      "demos_per_game": 2.12,
+      "clears_per_game": 3.55,
+      "pass_accuracy": 76.4
+    }
+  },
+  {
+    "id": "rl_10",
+    "pseudo": "Alpha54",
+    "role": "2nd Man Playmaker",
+    "mmr": 2330,
+    "comportement": {
+      "sang_froid": 8.8,
+      "communication": 8.3,
+      "agressivite": 8.2,
+      "notes": "Creativite au milieu de terrain, passes rapides en une touche et bonne presence sur les challenges."
+    },
+    "stats_trn": {
+      "wins": 5180,
+      "goals": 10950,
+      "shots": 30200,
+      "goal_ratio": 36.26,
+      "assists": 7610,
+      "saves": 11420,
+      "mvps": 2360,
+      "trn_score": 4010000
+    },
+    "metrics_3v3": {
+      "gpg": 0.87,
+      "apg": 0.81,
+      "spg": 1.72,
+      "shooting_pct": 36.3,
+      "boost_per_min": 395,
+      "demos_per_game": 1.49,
+      "clears_per_game": 4.02,
+      "pass_accuracy": 85.6
+    }
+  },
+  {
+    "id": "rl_11",
+    "pseudo": "Dralii",
+    "role": "1st Man Striker",
+    "mmr": 2405,
+    "comportement": {
+      "sang_froid": 8.8,
+      "communication": 8.2,
+      "agressivite": 9.1,
+      "notes": "Vitesse d'execution tres haute sur le mur, menace aerienne constante en premier attaquant."
+    },
+    "stats_trn": {
+      "wins": 4120,
+      "goals": 11040,
+      "shots": 28100,
+      "goal_ratio": 39.29,
+      "assists": 5120,
+      "saves": 8890,
+      "mvps": 2190,
+      "trn_score": 3710000
+    },
+    "metrics_3v3": {
+      "gpg": 1.15,
+      "apg": 0.58,
+      "spg": 1.46,
+      "shooting_pct": 39.3,
+      "boost_per_min": 421,
+      "demos_per_game": 1.67,
+      "clears_per_game": 3.38,
+      "pass_accuracy": 80.2
+    }
+  },
+  {
+    "id": "rl_12",
+    "pseudo": "Exotiik",
+    "role": "2nd Man Playmaker",
+    "mmr": 2350,
+    "comportement": {
+      "sang_froid": 9.0,
+      "communication": 9.1,
+      "agressivite": 8.0,
+      "notes": "Soutien tres fiable au milieu, temporise efficacement pour permettre les rotations completes."
+    },
+    "stats_trn": {
+      "wins": 4560,
+      "goals": 9890,
+      "shots": 27650,
+      "goal_ratio": 35.77,
+      "assists": 7480,
+      "saves": 11680,
+      "mvps": 2140,
+      "trn_score": 3820000
+    },
+    "metrics_3v3": {
+      "gpg": 0.81,
+      "apg": 0.84,
+      "spg": 1.81,
+      "shooting_pct": 35.8,
+      "boost_per_min": 382,
+      "demos_per_game": 1.54,
+      "clears_per_game": 4.35,
+      "pass_accuracy": 86.9
+    }
+  },
+  {
+    "id": "rl_13",
+    "pseudo": "Yanxnz",
+    "role": "1st Man Striker",
+    "mmr": 2315,
+    "comportement": {
+      "sang_froid": 8.5,
+      "communication": 8.0,
+      "agressivite": 9.3,
+      "notes": "Tres dangereux en contre-attaque et sur les tirs puissants, exige une couverture arriere rigoureuse."
+    },
+    "stats_trn": {
+      "wins": 4310,
+      "goals": 11480,
+      "shots": 29600,
+      "goal_ratio": 38.78,
+      "assists": 4950,
+      "saves": 8740,
+      "mvps": 2240,
+      "trn_score": 3680000
+    },
+    "metrics_3v3": {
+      "gpg": 1.14,
+      "apg": 0.53,
+      "spg": 1.38,
+      "shooting_pct": 38.8,
+      "boost_per_min": 433,
+      "demos_per_game": 1.94,
+      "clears_per_game": 3.18,
+      "pass_accuracy": 77.4
+    }
+  },
+  {
+    "id": "rl_14",
+    "pseudo": "Lostt",
+    "role": "2nd Man Playmaker",
+    "mmr": 2275,
+    "comportement": {
+      "sang_froid": 8.3,
+      "communication": 8.6,
+      "agressivite": 8.7,
+      "notes": "Jeu agressif en second rideau, coupe bien les lignes de degagement adverses."
+    },
+    "stats_trn": {
+      "wins": 3980,
+      "goals": 9420,
+      "shots": 26400,
+      "goal_ratio": 35.68,
+      "assists": 6890,
+      "saves": 10320,
+      "mvps": 1950,
+      "trn_score": 3490000
+    },
+    "metrics_3v3": {
+      "gpg": 0.85,
+      "apg": 0.79,
+      "spg": 1.66,
+      "shooting_pct": 35.7,
+      "boost_per_min": 405,
+      "demos_per_game": 1.82,
+      "clears_per_game": 3.92,
+      "pass_accuracy": 83.2
+    }
+  },
+  {
+    "id": "rl_15",
+    "pseudo": "Itachi",
+    "role": "2nd Man Playmaker",
+    "mmr": 2345,
+    "comportement": {
+      "sang_froid": 9.1,
+      "communication": 9.3,
+      "agressivite": 8.1,
+      "notes": "Grand sens du collectif, facilite les tirs de ses coequipiers grace a des centres propres et un bon controle du milieu."
+    },
+    "stats_trn": {
+      "wins": 4890,
+      "goals": 9610,
+      "shots": 27150,
+      "goal_ratio": 35.4,
+      "assists": 8140,
+      "saves": 12210,
+      "mvps": 2280,
+      "trn_score": 3920000
+    },
+    "metrics_3v3": {
+      "gpg": 0.79,
+      "apg": 0.89,
+      "spg": 1.86,
+      "shooting_pct": 35.4,
+      "boost_per_min": 379,
+      "demos_per_game": 1.61,
+      "clears_per_game": 4.41,
+      "pass_accuracy": 88.5
+    }
+  },
+  {
+    "id": "rl_16",
+    "pseudo": "Juicy",
+    "role": "3rd Man Anchor",
+    "mmr": 2240,
+    "comportement": {
+      "sang_froid": 8.9,
+      "communication": 8.7,
+      "agressivite": 7.4,
+      "notes": "Profil defensif discipline, bonne gestion des petits pads pour rester en position sur la ligne arriere."
+    },
+    "stats_trn": {
+      "wins": 3760,
+      "goals": 7820,
+      "shots": 23100,
+      "goal_ratio": 33.85,
+      "assists": 5940,
+      "saves": 12450,
+      "mvps": 1810,
+      "trn_score": 3360000
+    },
+    "metrics_3v3": {
+      "gpg": 0.69,
+      "apg": 0.68,
+      "spg": 2.26,
+      "shooting_pct": 33.9,
+      "boost_per_min": 352,
+      "demos_per_game": 1.09,
+      "clears_per_game": 5.05,
+      "pass_accuracy": 84.3
+    }
+  },
+  {
+    "id": "rl_17",
+    "pseudo": "Joyo",
+    "role": "3rd Man Anchor",
+    "mmr": 2215,
+    "comportement": {
+      "sang_froid": 8.6,
+      "communication": 8.4,
+      "agressivite": 7.8,
+      "notes": "Capable de degagements aeriens sous pression tout en gardant la capacite de relancer proprement."
+    },
+    "stats_trn": {
+      "wins": 4240,
+      "goals": 8640,
+      "shots": 25100,
+      "goal_ratio": 34.42,
+      "assists": 6350,
+      "saves": 12980,
+      "mvps": 1990,
+      "trn_score": 3540000
+    },
+    "metrics_3v3": {
+      "gpg": 0.75,
+      "apg": 0.71,
+      "spg": 2.18,
+      "shooting_pct": 34.4,
+      "boost_per_min": 369,
+      "demos_per_game": 1.24,
+      "clears_per_game": 4.92,
+      "pass_accuracy": 83.6
+    }
+  },
+  {
+    "id": "rl_18",
+    "pseudo": "Oski",
+    "role": "3rd Man Anchor",
+    "mmr": 2165,
+    "comportement": {
+      "sang_froid": 8.5,
+      "communication": 8.2,
+      "agressivite": 7.6,
+      "notes": "Dernier rempart mobile avec bonne lecture des passes adverses et solide couverture de backboard."
+    },
+    "stats_trn": {
+      "wins": 3620,
+      "goals": 7490,
+      "shots": 22150,
+      "goal_ratio": 33.81,
+      "assists": 5680,
+      "saves": 11890,
+      "mvps": 1720,
+      "trn_score": 3210000
+    },
+    "metrics_3v3": {
+      "gpg": 0.71,
+      "apg": 0.65,
+      "spg": 2.15,
+      "shooting_pct": 33.8,
+      "boost_per_min": 364,
+      "demos_per_game": 1.15,
+      "clears_per_game": 4.86,
+      "pass_accuracy": 82.9
+    }
+  }
+]

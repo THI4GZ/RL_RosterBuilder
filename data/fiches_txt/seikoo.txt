@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Seikoo
+================================================
+Pseudo: Seikoo
+Role 3v3: 1st Man Striker
+MMR: 2340
+
+[COMPORTEMENT]
+Sang-froid: 8.7/10
+Communication: 8.1/10
+Agressivite: 9/10
+Notes: Attaquant explosif sur les flip resets et tirs angles fermes, efficace en transition rapide.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4480
+Goals: 11290
+Shots: 29100
+Goal Ratio: 38.8%
+Assists: 5280
+Saves: 9310
+MVPs: 2290
+TRN Score: 3760000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.12
+APG (Passes/match): 0.54
+SPG (Arrets/match): 1.41
+Shooting %: 38.8%
+Boost/min: 424
+Demos/match: 1.76
+Clears/match: 3.25
+Pass Accuracy: 77.9%

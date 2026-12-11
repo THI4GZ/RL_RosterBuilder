@@ -1,0 +1,25 @@
+=== BESOIN STAFF — RECRUTEMENT ROSTER ROCKET LEAGUE 3v3 ===
+Structure : Projet Universitaire L3 — eSport Scouting & Roster Builder
+Jeu : Rocket League (format competitif 3v3)
+Objectif : Evaluer deux configurations de trio (Roster A vs Roster B) et selectionner le profil le plus coherent tactiquement pour completer ou optimiser le roster.
+
+CRITERES PRIORITAIRES DU COACHING STAFF :
+1. Equilibre strict des roles 3v3 :
+   - 1x 1st Man Striker (pression haute, finition, challenge premier rideau)
+   - 1x 2nd Man Playmaker (soutien offensif, passes, controle du milieu de terrain)
+   - 1x 3rd Man Anchor (couverture defensive, clears longs, gestion des 50/50 en dernier defenseur)
+   - Tout doublon de role sans couverture adequate (ex. deux Strikers sans Anchor) doit etre penalise.
+2. Cohesion MMR & Niveau de jeu :
+   - Plage cible : 2100 a 2450 MMR.
+   - Ecart MMR maitrise entre les 3 joueurs pour eviter un decrochage de vitesse de rotation.
+3. Economie du Boost & Discipline :
+   - Eviter d'associer plusieurs profils tres gourmands en boost (> 425 boost/min) sans Anchor econome (< 380 boost/min).
+   - Evaluer l'impact physique (demos/match) et la precision des passes (pass_accuracy).
+4. Comportement & Communication :
+   - Sang-froid sous pression (overtime), qualite des comms pour les rotations et maitrise de l'agressivite.
+
+LIVRABLE ATTENDU POUR LE STAFF :
+- Score de synergie comparatif (/100) entre Roster A et Roster B.
+- Identification precise de la lacune tactique comblee.
+- 3 conditions de victoire (rotations, boost, couverture defensive).
+- Proposition de contrat + 3 questions d'entretien pour le joueur retenu, et message de refus constructif chiffre pour le joueur ecarte.

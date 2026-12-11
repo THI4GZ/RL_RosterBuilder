@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Joyo
+================================================
+Pseudo: Joyo
+Role 3v3: 3rd Man Anchor
+MMR: 2215
+
+[COMPORTEMENT]
+Sang-froid: 8.6/10
+Communication: 8.4/10
+Agressivite: 7.8/10
+Notes: Capable de degagements aeriens sous pression tout en gardant la capacite de relancer proprement.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4240
+Goals: 8640
+Shots: 25100
+Goal Ratio: 34.42%
+Assists: 6350
+Saves: 12980
+MVPs: 1990
+TRN Score: 3540000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.75
+APG (Passes/match): 0.71
+SPG (Arrets/match): 2.18
+Shooting %: 34.4%
+Boost/min: 369
+Demos/match: 1.24
+Clears/match: 4.92
+Pass Accuracy: 83.6%

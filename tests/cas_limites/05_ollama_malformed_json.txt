@@ -1,0 +1,30 @@
+Voici mon analyse de coach RLCS pour ce duel :
+```json
+{
+  "synergy_score_a": 88,
+  "synergy_score_b": 67,
+  "winner": "A",
+  "win_prob_a": 71,
+  "tactical_gap": "Le Roster A couvre les 3 zones du terrain tandis que le Roster B manque de 3rd Man Anchor.",
+  "roles_fit": {
+    "roster_a": ["1st Man Striker", "2nd Man Playmaker", "3rd Man Anchor"],
+    "roster_b": ["1st Man Striker", "1st Man Striker (Doublon)", "2nd Man Playmaker"]
+  },
+  "win_conditions": [
+    "Rotation fluide en triangle pour le Roster A.",
+    "Meilleure economie de boost avec un Anchor sous 380 boost/min.",
+    "Exploitation du dos de la defense B sans couverture arriere."
+  ],
+  "verdict_summary": "Victoire du Roster A (88 vs 67) grace a une structure defensive complete.",
+  "recrutement": {
+    "proposition_contrat": "Contrat titulaire pour l'Anchor du Roster A.",
+    "questions_entretien": [
+      "Comment geres-tu la ligne de but en 1v2 ?",
+      "Quel est ton appel vocal prioritaire sur les clears ?",
+      "Comment economises-tu les petits pads ?"
+    ],
+    "message_refus": "Profil trop offensif pour notre besoin defensif actuel."
+  }
+}
+```
+J'espere que cette analyse vous aidera pour votre tournoi !

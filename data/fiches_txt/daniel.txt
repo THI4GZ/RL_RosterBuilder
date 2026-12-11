@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Daniel
+================================================
+Pseudo: Daniel
+Role 3v3: 3rd Man Anchor
+MMR: 2395
+
+[COMPORTEMENT]
+Sang-froid: 9.3/10
+Communication: 8.4/10
+Agressivite: 7.5/10
+Notes: Defense solide sur la ligne de but, sorties propres vers les ailes et economie de boost remarquable.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4390
+Goals: 9210
+Shots: 26800
+Goal Ratio: 34.37%
+Assists: 6420
+Saves: 13980
+MVPs: 2180
+TRN Score: 3840000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.72
+APG (Passes/match): 0.67
+SPG (Arrets/match): 2.34
+Shooting %: 34.4%
+Boost/min: 358
+Demos/match: 1.12
+Clears/match: 5.19
+Pass Accuracy: 84.7%

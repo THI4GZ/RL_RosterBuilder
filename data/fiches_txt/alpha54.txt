@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Alpha54
+================================================
+Pseudo: Alpha54
+Role 3v3: 2nd Man Playmaker
+MMR: 2330
+
+[COMPORTEMENT]
+Sang-froid: 8.8/10
+Communication: 8.3/10
+Agressivite: 8.2/10
+Notes: Creativite au milieu de terrain, passes rapides en une touche et bonne presence sur les challenges.
+
+[STATS RL TRACKER (TRN)]
+Wins: 5180
+Goals: 10950
+Shots: 30200
+Goal Ratio: 36.26%
+Assists: 7610
+Saves: 11420
+MVPs: 2360
+TRN Score: 4010000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.87
+APG (Passes/match): 0.81
+SPG (Arrets/match): 1.72
+Shooting %: 36.3%
+Boost/min: 395
+Demos/match: 1.49
+Clears/match: 4.02
+Pass Accuracy: 85.6%

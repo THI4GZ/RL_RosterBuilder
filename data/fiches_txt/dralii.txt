@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Dralii
+================================================
+Pseudo: Dralii
+Role 3v3: 1st Man Striker
+MMR: 2405
+
+[COMPORTEMENT]
+Sang-froid: 8.8/10
+Communication: 8.2/10
+Agressivite: 9.1/10
+Notes: Vitesse d'execution tres haute sur le mur, menace aerienne constante en premier attaquant.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4120
+Goals: 11040
+Shots: 28100
+Goal Ratio: 39.29%
+Assists: 5120
+Saves: 8890
+MVPs: 2190
+TRN Score: 3710000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.15
+APG (Passes/match): 0.58
+SPG (Arrets/match): 1.46
+Shooting %: 39.3%
+Boost/min: 421
+Demos/match: 1.67
+Clears/match: 3.38
+Pass Accuracy: 80.2%

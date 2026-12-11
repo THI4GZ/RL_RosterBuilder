@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Zen
+================================================
+Pseudo: Zen
+Role 3v3: 2nd Man Playmaker
+MMR: 2445
+
+[COMPORTEMENT]
+Sang-froid: 9.6/10
+Communication: 8.8/10
+Agressivite: 8.4/10
+Notes: Prise de decision ultra-rapide, controle aerien propre sous pression, grande constance en overtime.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4820
+Goals: 11420
+Shots: 29850
+Goal Ratio: 38.26%
+Assists: 6840
+Saves: 10910
+MVPs: 2610
+TRN Score: 4125000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.96
+APG (Passes/match): 0.78
+SPG (Arrets/match): 1.84
+Shooting %: 38.3%
+Boost/min: 418
+Demos/match: 1.42
+Clears/match: 4.15
+Pass Accuracy: 86.4%

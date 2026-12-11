@@ -1,0 +1,29 @@
+{
+  "description": "Cas limite 02 : meme joueur clone 3 fois dans un roster",
+  "roster_triple_doublon": [
+    {
+      "id": "rl_04",
+      "pseudo": "BeastMode",
+      "role": "1st Man Striker",
+      "mmr": 2410,
+      "comportement": { "sang_froid": 8.9, "communication": 8.5, "agressivite": 9.2 },
+      "metrics_3v3": { "gpg": 1.18, "apg": 0.56, "spg": 1.48, "boost_per_min": 429, "demos_per_game": 1.88, "clears_per_game": 3.42, "pass_accuracy": 79.5 }
+    },
+    {
+      "id": "rl_04",
+      "pseudo": "BeastMode",
+      "role": "1st Man Striker",
+      "mmr": 2410,
+      "comportement": { "sang_froid": 8.9, "communication": 8.5, "agressivite": 9.2 },
+      "metrics_3v3": { "gpg": 1.18, "apg": 0.56, "spg": 1.48, "boost_per_min": 429, "demos_per_game": 1.88, "clears_per_game": 3.42, "pass_accuracy": 79.5 }
+    },
+    {
+      "id": "rl_04",
+      "pseudo": "BeastMode",
+      "role": "1st Man Striker",
+      "mmr": 2410,
+      "comportement": { "sang_froid": 8.9, "communication": 8.5, "agressivite": 9.2 },
+      "metrics_3v3": { "gpg": 1.18, "apg": 0.56, "spg": 1.48, "boost_per_min": 429, "demos_per_game": 1.88, "clears_per_game": 3.42, "pass_accuracy": 79.5 }
+    }
+  ]
+}

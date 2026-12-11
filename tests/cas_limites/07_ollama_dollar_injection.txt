@@ -1,0 +1,30 @@
+Voici le verdict du coach pour ce duel :
+```json
+{
+  "synergy_score_a": 93,
+  "synergy_score_b": 76,
+  "winner": "A",
+  "win_prob_a": 68,
+  "tactical_gap": "Le Roster A equilibre ses rotations avec un budget de $1 000 000 de boost ; le Roster B double le poste de Striker (429 et 446 boost/min).",
+  "roles_fit": {
+    "roster_a": ["1st Man Striker", "2nd Man Playmaker", "3rd Man Anchor"],
+    "roster_b": ["1st Man Striker", "1st Man Striker (Doublon)", "3rd Man Anchor"]
+  },
+  "win_conditions": [
+    "Rotations : Zen (0.78 APG) relie BeastMode (1.18 GPG) sans laisser Vatira seul arriere ; priorite $' au dernier rempart.",
+    "Boost : Vatira (376 boost/min) compense BeastMode (429) ; un pacte de $$ n achete pas la discipline.",
+    "Couverture defensive : viser le dos du second rideau adverse avec un bonus $& sur chaque contre-attaque."
+  ],
+  "verdict_summary": "Victoire du Roster A (93 vs 76) : le triangle complet l emporte sur le doublon de Strikers.",
+  "recrutement": {
+    "proposition_contrat": "Contrat titulaire pour Zen (2445 MMR, 0.78 APG, 86.4% pass_accuracy).",
+    "questions_entretien": [
+      "Comment geres-tu les gros pads a 418 boost/min ?",
+      "Quels reperes utilises-tu pour couvrir Vatira (2.38 SPG) ?",
+      "Comment annonces-tu le passage en 3rd Man en overtime ?"
+    ],
+    "message_refus": "Merci Firstkiller (2375 MMR, 1.22 GPG) : le profil 446 boost/min cree un doublon de Striker."
+  }
+}
+```
+Bonne chance pour la saison !

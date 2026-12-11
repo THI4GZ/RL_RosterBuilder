@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Rise
+================================================
+Pseudo: Rise
+Role 3v3: 1st Man Striker
+MMR: 2360
+
+[COMPORTEMENT]
+Sang-froid: 8.4/10
+Communication: 9.2/10
+Agressivite: 9.5/10
+Notes: Pression constante en pointe, fort impact physique et demolitions ciblees sur le gardien adverse.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4710
+Goals: 11650
+Shots: 30120
+Goal Ratio: 38.68%
+Assists: 5920
+Saves: 9540
+MVPs: 2320
+TRN Score: 3890000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.09
+APG (Passes/match): 0.61
+SPG (Arrets/match): 1.44
+Shooting %: 38.7%
+Boost/min: 436
+Demos/match: 2.45
+Clears/match: 3.31
+Pass Accuracy: 78.8%

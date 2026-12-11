@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — Firstkiller
+================================================
+Pseudo: Firstkiller
+Role 3v3: 1st Man Striker
+MMR: 2375
+
+[COMPORTEMENT]
+Sang-froid: 8.2/10
+Communication: 7.9/10
+Agressivite: 9.6/10
+Notes: Volume offensif tres eleve en solo play et double taps, tendance a consommer beaucoup de boost.
+
+[STATS RL TRACKER (TRN)]
+Wins: 4950
+Goals: 12840
+Shots: 32400
+Goal Ratio: 39.63%
+Assists: 5190
+Saves: 10250
+MVPs: 2810
+TRN Score: 4150000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 1.22
+APG (Passes/match): 0.51
+SPG (Arrets/match): 1.56
+Shooting %: 39.6%
+Boost/min: 446
+Demos/match: 2.12
+Clears/match: 3.55
+Pass Accuracy: 76.4%

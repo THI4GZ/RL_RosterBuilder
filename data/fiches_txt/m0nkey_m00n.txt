@@ -1,0 +1,31 @@
+FICHE JOUEUR ROCKET LEAGUE 3v3 — M0nkey M00n
+================================================
+Pseudo: M0nkey M00n
+Role 3v3: 3rd Man Anchor
+MMR: 2420
+
+[COMPORTEMENT]
+Sang-froid: 9.7/10
+Communication: 9.1/10
+Agressivite: 7.2/10
+Notes: Gestion du tempo exemplaire, relances longues precises et zero sur-engagement inutile.
+
+[STATS RL TRACKER (TRN)]
+Wins: 5490
+Goals: 10310
+Shots: 29920
+Goal Ratio: 34.46%
+Assists: 7540
+Saves: 15280
+MVPs: 2740
+TRN Score: 4410000
+
+[METRIQUES AVANCEES 3v3]
+GPG (Buts/match): 0.71
+APG (Passes/match): 0.73
+SPG (Arrets/match): 2.41
+Shooting %: 34.5%
+Boost/min: 362
+Demos/match: 1.05
+Clears/match: 5.48
+Pass Accuracy: 87.2%
