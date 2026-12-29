@@ -1,0 +1,245 @@
+﻿{
+    "status":  "ok",
+    "schema_version":  "1.0",
+    "ingested_at":  "2026-12-11T13:51:04.635Z",
+    "team_name":  "QA Scouting Stress Pool",
+    "valid_count":  10,
+    "rejected_count":  1,
+    "warnings_total":  11,
+    "players":  [
+                    {
+                        "player_id":  "rl_c01",
+                        "name":  "Vortex",
+                        "mmr":  2140,
+                        "gpg":  1.55,
+                        "apg":  0.85,
+                        "spg":  1.35,
+                        "shooting_pct":  36,
+                        "boost_per_min":  445,
+                        "demos_per_game":  2.8,
+                        "playstyle":  "1st_man",
+                        "playstyle_infered":  "1st_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  91.9,
+                                        "defense_index":  51.1,
+                                        "overall_rating":  73.5
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_c02",
+                        "name":  "Maestro",
+                        "mmr":  1640,
+                        "gpg":  0.9,
+                        "apg":  1.5,
+                        "spg":  1.65,
+                        "shooting_pct":  33,
+                        "boost_per_min":  380,
+                        "demos_per_game":  1.1,
+                        "playstyle":  "2nd_man",
+                        "playstyle_infered":  "2nd_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  77.5,
+                                        "defense_index":  56.6,
+                                        "overall_rating":  68.1
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_c03",
+                        "name":  "Aegis",
+                        "mmr":  1130,
+                        "gpg":  0.5,
+                        "apg":  0.8,
+                        "spg":  2.75,
+                        "shooting_pct":  24,
+                        "boost_per_min":  330,
+                        "demos_per_game":  0.8,
+                        "playstyle":  "3rd_man",
+                        "playstyle_infered":  "3rd_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  46.8,
+                                        "defense_index":  83.4,
+                                        "overall_rating":  63.3
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_c04",
+                        "name":  "Cobalt",
+                        "mmr":  945,
+                        "gpg":  0.75,
+                        "apg":  1.25,
+                        "spg":  1.5,
+                        "shooting_pct":  28,
+                        "boost_per_min":  310,
+                        "demos_per_game":  0.9,
+                        "playstyle":  "2nd_man",
+                        "playstyle_infered":  "2nd_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  64.9,
+                                        "defense_index":  50.2,
+                                        "overall_rating":  58.3
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_m01",
+                        "name":  "Phantom",
+                        "mmr":  1760,
+                        "gpg":  1.6,
+                        "apg":  0.65,
+                        "spg":  1,
+                        "shooting_pct":  28,
+                        "boost_per_min":  440,
+                        "demos_per_game":  3.2,
+                        "playstyle":  "3rd_man",
+                        "playstyle_infered":  "1st_man",
+                        "playstyle_mismatch":  true,
+                        "metrics":  {
+                                        "offense_index":  85.9,
+                                        "defense_index":  41.8,
+                                        "overall_rating":  66.1
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_m02",
+                        "name":  "Citadel",
+                        "mmr":  1520,
+                        "gpg":  0.4,
+                        "apg":  0.7,
+                        "spg":  3.1,
+                        "shooting_pct":  21,
+                        "boost_per_min":  320,
+                        "demos_per_game":  0.6,
+                        "playstyle":  "1st_man",
+                        "playstyle_infered":  "3rd_man",
+                        "playstyle_mismatch":  true,
+                        "metrics":  {
+                                        "offense_index":  39.6,
+                                        "defense_index":  92.1,
+                                        "overall_rating":  63.2
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_m03",
+                        "name":  "Catalyst",
+                        "mmr":  1890,
+                        "gpg":  0.85,
+                        "apg":  1.75,
+                        "spg":  1.3,
+                        "shooting_pct":  38.5,
+                        "boost_per_min":  360,
+                        "demos_per_game":  1,
+                        "playstyle":  "1st_man",
+                        "playstyle_infered":  "2nd_man",
+                        "playstyle_mismatch":  true,
+                        "metrics":  {
+                                        "offense_index":  83.8,
+                                        "defense_index":  46.8,
+                                        "overall_rating":  67.2
+                                    },
+                        "warnings":  [
+
+                                     ]
+                    },
+                    {
+                        "player_id":  "auto_p_8",
+                        "name":  "CommaKing",
+                        "mmr":  1480,
+                        "gpg":  1.15,
+                        "apg":  0.95,
+                        "spg":  1.85,
+                        "shooting_pct":  31.5,
+                        "boost_per_min":  395,
+                        "demos_per_game":  1.4,
+                        "playstyle":  "2nd_man",
+                        "playstyle_infered":  "1st_man",
+                        "playstyle_mismatch":  true,
+                        "metrics":  {
+                                        "offense_index":  74.7,
+                                        "defense_index":  62.3,
+                                        "overall_rating":  69.1
+                                    },
+                        "warnings":  [
+                                         "player_id: généré (auto_p_8)"
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_dirty_01",
+                        "name":  "rl_dirty_01",
+                        "mmr":  1200,
+                        "gpg":  0.8,
+                        "apg":  0.7,
+                        "spg":  8,
+                        "shooting_pct":  100,
+                        "boost_per_min":  350,
+                        "demos_per_game":  1.2,
+                        "playstyle":  "3rd_man",
+                        "playstyle_infered":  "3rd_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  100,
+                                        "defense_index":  100,
+                                        "overall_rating":  100
+                                    },
+                        "warnings":  [
+                                         "name: manquant -\u003e fallback \u0027rl_dirty_01\u0027",
+                                         "mmr: valeur négative/trop basse (-50) -\u003e fallback 1200",
+                                         "gpg: manquant/vide -\u003e fallback 0.8",
+                                         "apg: manquant/vide -\u003e fallback 0.7",
+                                         "spg: valeur aberrante (12.5 \u003e 8) -\u003e bornée à 8",
+                                         "shooting_pct: valeur aberrante (120 \u003e 100) -\u003e bornée à 100",
+                                         "boost_per_min: valeur non numérique (NaN) -\u003e fallback 350",
+                                         "demos_per_game: valeur négative/trop basse (-2.5) -\u003e fallback 1.2",
+                                         "playstyle: valeur inconnue (\u0027freestyler\u0027) -\u003e sera inféré"
+                                     ]
+                    },
+                    {
+                        "player_id":  "rl_edge_01",
+                        "name":  "MinMaxer",
+                        "mmr":  100,
+                        "gpg":  0,
+                        "apg":  6,
+                        "spg":  0,
+                        "shooting_pct":  100,
+                        "boost_per_min":  700,
+                        "demos_per_game":  15,
+                        "playstyle":  "2nd_man",
+                        "playstyle_infered":  "2nd_man",
+                        "playstyle_mismatch":  false,
+                        "metrics":  {
+                                        "offense_index":  100,
+                                        "defense_index":  18,
+                                        "overall_rating":  63.1
+                                    },
+                        "warnings":  [
+                                         "playstyle: manquant -\u003e sera inféré"
+                                     ]
+                    }
+                ],
+    "rejected":  [
+                     {
+                         "index":  10,
+                         "reason":  "player_id et name tous deux manquants."
+                     }
+                 ]
+}

@@ -1,0 +1,77 @@
+{
+  "team_name": "Scouting Pool Alpha",
+  "players": [
+    {
+      "player_id": "rl_001",
+      "name": "Zenith",
+      "mmr": 1840,
+      "gpg": 1.35,
+      "apg": 0.85,
+      "spg": 1.40,
+      "shooting_pct": 34.5,
+      "boost_per_min": 410,
+      "demos_per_game": 2.4,
+      "playstyle": "1st_man"
+    },
+    {
+      "player_id": "rl_002",
+      "name": "Koda",
+      "mmr": 1795,
+      "gpg": 0.95,
+      "apg": 1.30,
+      "spg": 1.75,
+      "shooting_pct": 29.0,
+      "boost_per_min": 385,
+      "demos_per_game": 1.6,
+      "playstyle": "2nd_man"
+    },
+    {
+      "player_id": "rl_003",
+      "name": "Bastion",
+      "mmr": 1810,
+      "gpg": 0.55,
+      "apg": 0.90,
+      "spg": 2.65,
+      "shooting_pct": 24.5,
+      "boost_per_min": 340,
+      "demos_per_game": 0.9,
+      "playstyle": "3rd_man"
+    },
+    {
+      "player_id": "rl_004",
+      "name": "Valkyr",
+      "mmr": 1680,
+      "gpg": 1.20,
+      "apg": 0.70,
+      "spg": 1.25,
+      "shooting_pct": 31.2,
+      "boost_per_min": 430,
+      "demos_per_game": 3.1,
+      "playstyle": "1st_man"
+    },
+    {
+      "player_id": "rl_005",
+      "name": "Pulse",
+      "mmr": 1715,
+      "gpg": 0.88,
+      "apg": 1.45,
+      "spg": 1.60,
+      "shooting_pct": 27.8,
+      "boost_per_min": 370,
+      "demos_per_game": 1.2,
+      "playstyle": "2nd_man"
+    },
+    {
+      "player_id": "rl_006",
+      "name": "Anchor",
+      "mmr": 1690,
+      "gpg": 0.45,
+      "apg": 0.80,
+      "spg": 2.90,
+      "shooting_pct": 22.0,
+      "boost_per_min": 325,
+      "demos_per_game": 0.7,
+      "playstyle": "3rd_man"
+    }
+  ]
+}

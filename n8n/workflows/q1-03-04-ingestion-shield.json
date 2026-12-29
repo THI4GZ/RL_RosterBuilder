@@ -1,0 +1,197 @@
+{
+  "id": "Q103Q104IngestionShield001",
+  "name": "[Q1-03 & Q1-04] RL Ingestion & Shield",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rl-ingest",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-ingest",
+      "name": "Webhook - RL Ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 320],
+      "webhookId": "q1-03-rl-ingest"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-payload-array",
+              "leftValue": "={{ Array.isArray($json.body?.players ?? $json.players ?? $json.body) && ($json.body?.players ?? $json.players ?? $json.body).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-payload-valid",
+      "name": "IF - Payload Structure Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = input.body ?? input;\nconst rawPlayers = Array.isArray(payload) ? payload : payload.players;\n\nif (!Array.isArray(rawPlayers)) {\n  return [{\n    json: {\n      status: \"error\",\n      code: \"INVALID_PLAYERS_ARRAY\",\n      valid_count: 0,\n      players: [],\n      warnings: [\"Le champ 'players' est absent ou n'est pas un tableau.\"]\n    }\n  }];\n}\n\nconst VALID_PLAYSTYLES = [\"1st_man\", \"2nd_man\", \"3rd_man\"];\n\nconst STAT_RULES = {\n  mmr:            { min: 100, max: 2600, fallback: 1200, decimals: 0 },\n  gpg:            { min: 0,   max: 6.0,  fallback: 0.80, decimals: 2 },\n  apg:            { min: 0,   max: 6.0,  fallback: 0.70, decimals: 2 },\n  spg:            { min: 0,   max: 8.0,  fallback: 1.50, decimals: 2 },\n  shooting_pct:   { min: 0,   max: 100,  fallback: 25.0, decimals: 1 },\n  boost_per_min:  { min: 50,  max: 700,  fallback: 350,  decimals: 0 },\n  demos_per_game: { min: 0,   max: 15.0, fallback: 1.20, decimals: 2 }\n};\n\nfunction sanitizeNumber(rawVal, fieldName, rule, warnings) {\n  if (rawVal === null || rawVal === undefined || (typeof rawVal === \"string\" && rawVal.trim() === \"\")) {\n    warnings.push(`${fieldName}: manquant/vide -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  const normalizedStr = typeof rawVal === \"string\"\n    ? rawVal.trim().replace(\",\", \".\").replace(\"%\", \"\")\n    : rawVal;\n\n  const num = Number(normalizedStr);\n  if (!Number.isFinite(num)) {\n    warnings.push(`${fieldName}: valeur non numérique (${String(rawVal)}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  if (num < rule.min) {\n    warnings.push(`${fieldName}: valeur négative/trop basse (${num}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  if (num > rule.max) {\n    warnings.push(`${fieldName}: valeur aberrante (${num} > ${rule.max}) -> bornée à ${rule.max}`);\n    return Number(rule.max.toFixed(rule.decimals));\n  }\n\n  return Number(num.toFixed(rule.decimals));\n}\n\nfunction normalizePlaystyle(rawStyle, warnings) {\n  if (typeof rawStyle !== \"string\" || rawStyle.trim() === \"\") {\n    warnings.push(\"playstyle: manquant -> sera inféré\");\n    return null;\n  }\n  const cleaned = rawStyle.trim().toLowerCase().replace(/[\\s-]+/g, \"_\");\n  if (VALID_PLAYSTYLES.includes(cleaned)) return cleaned;\n\n  warnings.push(`playstyle: valeur inconnue ('${rawStyle}') -> sera inféré`);\n  return null;\n}\n\nfunction inferPlaystyle(stats) {\n  const attackPressure = stats.gpg * 1.4 + stats.demos_per_game * 0.35 + (stats.boost_per_min / 400);\n  const supportScore   = stats.apg * 1.6 + (stats.shooting_pct / 35);\n  const anchorScore    = stats.spg * 1.35 + (1 - Math.min(stats.gpg, 2) / 2);\n\n  if (anchorScore >= attackPressure && anchorScore >= supportScore) return \"3rd_man\";\n  if (supportScore > attackPressure) return \"2nd_man\";\n  return \"1st_man\";\n}\n\nconst normalizedPlayers = [];\nconst rejectedPlayers = [];\n\nrawPlayers.forEach((raw, idx) => {\n  if (!raw || typeof raw !== \"object\" || Array.isArray(raw)) {\n    rejectedPlayers.push({ index: idx, reason: \"Entrée joueur invalide (objet attendu).\" });\n    return;\n  }\n\n  const warnings = [];\n  const rawName = typeof raw.name === \"string\" ? raw.name.trim() : \"\";\n  const rawId = typeof raw.player_id === \"string\" ? raw.player_id.trim() : \"\";\n\n  if (!rawName && !rawId) {\n    rejectedPlayers.push({ index: idx, reason: \"player_id et name tous deux manquants.\" });\n    return;\n  }\n\n  const player_id = rawId || `auto_p_${idx + 1}`;\n  if (!rawId) warnings.push(`player_id: généré (${player_id})`);\n\n  const name = rawName || player_id;\n  if (!rawName) warnings.push(`name: manquant -> fallback '${name}'`);\n\n  const stats = {};\n  for (const [field, rule] of Object.entries(STAT_RULES)) {\n    stats[field] = sanitizeNumber(raw[field], field, rule, warnings);\n  }\n\n  const rawOffense = (stats.gpg * 28) + (stats.apg * 18) + (stats.shooting_pct * 0.65) + (stats.demos_per_game * 3.5);\n  const rawDefense = (stats.spg * 26) + (Math.min(stats.boost_per_min, 500) / 500) * 18;\n\n  const offense_index = Number(Math.min(100, rawOffense).toFixed(1));\n  const defense_index = Number(Math.min(100, rawDefense).toFixed(1));\n  const overall_rating = Number(((offense_index * 0.55) + (defense_index * 0.45)).toFixed(1));\n\n  const playstyle_infered = inferPlaystyle(stats);\n  const declaredStyle = normalizePlaystyle(raw.playstyle, warnings);\n  const playstyle = declaredStyle ?? playstyle_infered;\n  const playstyle_mismatch = declaredStyle !== null && declaredStyle !== playstyle_infered;\n\n  normalizedPlayers.push({\n    player_id,\n    name,\n    ...stats,\n    playstyle,\n    playstyle_infered,\n    playstyle_mismatch,\n    metrics: {\n      offense_index,\n      defense_index,\n      overall_rating\n    },\n    warnings\n  });\n});\n\nconst totalWarnings = normalizedPlayers.reduce((acc, p) => acc + p.warnings.length, 0);\n\nreturn [{\n  json: {\n    status: normalizedPlayers.length > 0 ? \"ok\" : \"error\",\n    schema_version: \"1.0\",\n    ingested_at: new Date().toISOString(),\n    team_name: typeof payload.team_name === \"string\" && payload.team_name.trim() ? payload.team_name.trim() : \"Unnamed Roster\",\n    valid_count: normalizedPlayers.length,\n    rejected_count: rejectedPlayers.length,\n    warnings_total: totalWarnings,\n    players: normalizedPlayers,\n    rejected: rejectedPlayers\n  }\n}];"
+      },
+      "id": "node-code-normalize",
+      "name": "Code - Normalize & Shield",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"error\",\"code\":\"INVALID_PAYLOAD\",\"message\":\"Le payload doit contenir un tableau 'players' non vide.\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "node-respond-400",
+      "name": "Respond 400 - Invalid Payload",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 440]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-players",
+              "leftValue": "={{ $json.valid_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-has-players",
+      "name": "IF - Has Valid Players",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [960, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-respond-200",
+      "name": "Respond 200 - Normalized Data",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "node-respond-422",
+      "name": "Respond 422 - No Valid Players",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 320]
+    }
+  ],
+  "connections": {
+    "Webhook - RL Ingest": {
+      "main": [
+        [
+          {
+            "node": "IF - Payload Structure Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Payload Structure Valid": {
+      "main": [
+        [
+          {
+            "node": "Code - Normalize & Shield",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 - Invalid Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Normalize & Shield": {
+      "main": [
+        [
+          {
+            "node": "IF - Has Valid Players",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Has Valid Players": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Normalized Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 422 - No Valid Players",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

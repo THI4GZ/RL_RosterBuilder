@@ -1,0 +1,137 @@
+{
+  "team_name": "QA Scouting Stress Pool",
+  "players": [
+    {
+      "player_id": "rl_c01",
+      "name": "Vortex",
+      "mmr": 2140,
+      "gpg": 1.55,
+      "apg": 0.85,
+      "spg": 1.35,
+      "shooting_pct": 36.0,
+      "boost_per_min": 445,
+      "demos_per_game": 2.8,
+      "playstyle": "1st_man"
+    },
+    {
+      "player_id": "rl_c02",
+      "name": "Maestro",
+      "mmr": 1640,
+      "gpg": 0.90,
+      "apg": 1.50,
+      "spg": 1.65,
+      "shooting_pct": 33.0,
+      "boost_per_min": 380,
+      "demos_per_game": 1.1,
+      "playstyle": "2nd_man"
+    },
+    {
+      "player_id": "rl_c03",
+      "name": "Aegis",
+      "mmr": 1130,
+      "gpg": 0.50,
+      "apg": 0.80,
+      "spg": 2.75,
+      "shooting_pct": 24.0,
+      "boost_per_min": 330,
+      "demos_per_game": 0.8,
+      "playstyle": "3rd_man"
+    },
+    {
+      "player_id": "rl_c04",
+      "name": "Cobalt",
+      "mmr": 945,
+      "gpg": 0.75,
+      "apg": 1.25,
+      "spg": 1.50,
+      "shooting_pct": 28.0,
+      "boost_per_min": 310,
+      "demos_per_game": 0.9,
+      "playstyle": "2nd_man"
+    },
+    {
+      "player_id": "rl_m01",
+      "name": "Phantom",
+      "mmr": 1760,
+      "gpg": 1.60,
+      "apg": 0.65,
+      "spg": 1.00,
+      "shooting_pct": 28.0,
+      "boost_per_min": 440,
+      "demos_per_game": 3.2,
+      "playstyle": "3rd_man"
+    },
+    {
+      "player_id": "rl_m02",
+      "name": "Citadel",
+      "mmr": 1520,
+      "gpg": 0.40,
+      "apg": 0.70,
+      "spg": 3.10,
+      "shooting_pct": 21.0,
+      "boost_per_min": 320,
+      "demos_per_game": 0.6,
+      "playstyle": "1st_man"
+    },
+    {
+      "player_id": "rl_m03",
+      "name": "Catalyst",
+      "mmr": 1890,
+      "gpg": 0.85,
+      "apg": 1.75,
+      "spg": 1.30,
+      "shooting_pct": 38.5,
+      "boost_per_min": 360,
+      "demos_per_game": 1.0,
+      "playstyle": "1st_man"
+    },
+    {
+      "player_id": "",
+      "name": "CommaKing",
+      "mmr": "1480",
+      "gpg": "1,15",
+      "apg": "0,95",
+      "spg": "1,85",
+      "shooting_pct": "31,5%",
+      "boost_per_min": 395,
+      "demos_per_game": "1,40",
+      "playstyle": "2nd-man"
+    },
+    {
+      "player_id": "rl_dirty_01",
+      "name": "",
+      "mmr": -50,
+      "gpg": null,
+      "apg": "",
+      "spg": 12.5,
+      "shooting_pct": 120,
+      "boost_per_min": "NaN",
+      "demos_per_game": -2.5,
+      "playstyle": "freestyler"
+    },
+    {
+      "player_id": "rl_edge_01",
+      "name": "MinMaxer",
+      "mmr": 100,
+      "gpg": 0,
+      "apg": 6.0,
+      "spg": 0,
+      "shooting_pct": 100,
+      "boost_per_min": 700,
+      "demos_per_game": 15.0,
+      "playstyle": ""
+    },
+    {
+      "player_id": "",
+      "name": "",
+      "mmr": 1400,
+      "gpg": 1.0,
+      "apg": 1.0,
+      "spg": 1.5,
+      "shooting_pct": 25.0,
+      "boost_per_min": 350,
+      "demos_per_game": 1.0,
+      "playstyle": "1st_man"
+    }
+  ]
+}

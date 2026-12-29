@@ -11,7 +11,20 @@ Projet universitaire L3 (binôme) combinant **n8n** et **Ollama local** (`qwen2.
 
 ```text
 RL_RosterBuilder/
+├── docker-compose.yml           # Stack locale rl-n8n + rl-ollama (J1)
+├── memory.md                    # Journal d'avancement Monde 1 & Monde 2 (J1)
+├── n8n/
+│   └── workflows/
+│       ├── q1-01-ollama-check.json          # [Q1-01] Test connexion n8n → Ollama
+│       ├── q1-03-04-ingestion-shield.json   # [Q1-03/04] Ingestion, normalisation & bouclier
+│       └── m2-scout-ollama.json             # [M2-01] Scout IA Ollama & Roster Builder 3v3
+├── scripts/
+│   ├── test_pipeline.ps1        # Tests PowerShell Monde 1 (DoD)
+│   └── test_monde2.ps1          # Tests PowerShell Monde 2
 ├── data/
+│   ├── mock_players.json        # Contrat JSON d'entrée (J1 ↔ J2) + 6 joueurs mockés
+│   ├── custom_players.json      # Jeu de test joueurs personnalisés (J1)
+│   ├── custom_players_result.json # Résultat de test joueurs personnalisés (J1)
 │   ├── players_rl.json          # 18 profils RLCS (rôles 3v3, MMR, TRN, métriques 3v3)
 │   ├── besoin_staff.txt         # Critères de recrutement du coaching staff
 │   └── fiches_txt/              # 18 fiches individuelles .txt pour ingestion dossier
@@ -30,6 +43,28 @@ RL_RosterBuilder/
     ├── ollama_live_suite.js     # Suite de validation live sur Ollama local (5 trios témoins)
     ├── cas_limites/             # Fichiers de test "Mode Prof" (CV libre, doublons, valeurs aberrantes...)
     └── results/                 # Rapports JSON horodatés des runs Ollama live
+```
+
+## Stack locale n8n + Ollama (Joueur 1)
+
+### Démarrage rapide
+
+```powershell
+docker-compose up -d
+docker exec -it rl-ollama ollama pull qwen2.5:3b
+```
+
+### Endpoints n8n
+
+- `GET http://localhost:5678/webhook/ollama-check` (`[Q1-01]`)
+- `POST http://localhost:5678/webhook/rl-ingest` (`[Q1-03]` & `[Q1-04]`)
+- `POST http://localhost:5678/webhook/rl-scout` (`[M2-01]`)
+
+### Lancer les tests PowerShell (J1)
+
+```powershell
+.\scripts\test_pipeline.ps1
+.\scripts\test_monde2.ps1
 ```
 
 ## Intégration n8n (Joueur 1)
