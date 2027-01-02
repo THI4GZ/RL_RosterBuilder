@@ -1,0 +1,381 @@
+{
+  "id": "M301DuelOrchestrator001",
+  "name": "[M3-01] RL Duel A vs B (Prompts v3, Cache, Retry, Rapport HTML)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rl-duel",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-duel",
+      "name": "Webhook - RL Duel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [140, 320],
+      "webhookId": "m3-01-rl-duel"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst crypto = require('crypto');\n\nfunction loadScriptModule(filePath, extraRequires = {}) {\n  const code = fs.readFileSync(filePath, 'utf8');\n  const mod = { exports: {} };\n  const localRequire = (id) => {\n    if (Object.prototype.hasOwnProperty.call(extraRequires, id)) return extraRequires[id];\n    return require(id);\n  };\n  const fn = new Function('module', 'exports', 'require', code);\n  fn(mod, mod.exports, localRequire);\n  return mod.exports;\n}\n\nconst scoring = loadScriptModule('/workspace/scripts_j2/hybrid_scoring.js');\nconst promptBuilder = loadScriptModule('/workspace/scripts_j2/build_duel_prompt.js', { './hybrid_scoring': scoring });\n\nconst FICHES_DIR = '/workspace/data/fiches_txt';\nconst BESOIN_PATH = '/workspace/data/besoin_staff.txt';\nconst SYSTEM_PROMPT_PATH = '/workspace/prompts/system_coach_rlcs.txt';\nconst USER_TEMPLATE_PATH = '/workspace/prompts/user_duel_ab.txt';\nconst CACHE_DIR = '/workspace/output/cache';\n\nconst item = $input.first();\nconst input = item.json || {};\nconst payload = input.body !== undefined ? input.body : input;\n\nlet effectiveObj = (payload && typeof payload === 'object' && !Array.isArray(payload)) ? payload : {};\nlet structureError = null;\n\n// Resolve a roster entry from filename (.txt), pseudo, raw .txt text, or JSON object\nfunction parseTxtWithExact3v3(txt, fallbackName) {\n  const parsed = scoring.parsePlayerProfile(txt, fallbackName);\n  const matchStat = (re) => {\n    const m = String(txt).match(re);\n    if (!m || m[1] === undefined) return null;\n    const v = parseFloat(String(m[1]).replace(',', '.'));\n    return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;\n  };\n  const gpg = matchStat(/(?:gpg|buts\\s*(?:par|\\/)\\s*match)\\s*(?:\\([^)]*\\))?\\s*[:=\\-]?\\s*(-?\\d+(?:[.,]\\d+)?)/i);\n  const apg = matchStat(/(?:apg|passes\\s*(?:par|\\/)\\s*match)\\s*(?:\\([^)]*\\))?\\s*[:=\\-]?\\s*(-?\\d+(?:[.,]\\d+)?)/i);\n  const spg = matchStat(/(?:spg|arr[eê]ts\\s*(?:par|\\/)\\s*match)\\s*(?:\\([^)]*\\))?\\s*[:=\\-]?\\s*(-?\\d+(?:[.,]\\d+)?)/i);\n  if (gpg !== null) parsed.metrics_3v3.gpg = Math.min(5, Math.max(0.05, gpg));\n  if (apg !== null) parsed.metrics_3v3.apg = Math.min(5, Math.max(0.05, apg));\n  if (spg !== null) parsed.metrics_3v3.spg = Math.min(8, Math.max(0.1, spg));\n  return parsed;\n}\n\nfunction resolvePlayerEntry(entry, fallbackName) {\n  if (typeof entry === 'string') {\n    const trimmed = entry.trim();\n    if (!trimmed) return '';\n    // Check if it looks like a filename or short pseudo matching a .txt file in data/fiches_txt/\n    if (!trimmed.includes('\\n') && trimmed.length <= 64 && fs.existsSync(FICHES_DIR)) {\n      const slug = trimmed.replace(/\\.txt$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');\n      const files = fs.readdirSync(FICHES_DIR).filter(f => f.toLowerCase().endsWith('.txt'));\n      const exact = files.find(f => f.toLowerCase() === trimmed.toLowerCase() || f.toLowerCase() === `${slug}.txt`);\n      if (exact) {\n        return parseTxtWithExact3v3(fs.readFileSync(path.join(FICHES_DIR, exact), 'utf8'), fallbackName);\n      }\n    }\n    return parseTxtWithExact3v3(trimmed, fallbackName);\n  }\n  return entry;\n}\n\nlet rawRosterA = effectiveObj.roster_a;\nlet rawRosterB = effectiveObj.roster_b;\n\n// Support multipart .txt uploads: a1/a2/a3 + b1/b2/b3 OR 6 sequential files\nconst binaryKeys = item.binary ? Object.keys(item.binary) : [];\nif (binaryKeys.length > 0 && (!rawRosterA || !rawRosterB)) {\n  const uploadedA = [];\n  const uploadedB = [];\n  const generic = [];\n  for (const key of binaryKeys) {\n    const bin = item.binary[key];\n    let buf;\n    try {\n      buf = await this.helpers.getBinaryDataBuffer(0, key);\n    } catch (_) {\n      buf = bin?.data ? Buffer.from(bin.data, 'base64') : Buffer.from('');\n    }\n    const text = buf.toString('utf8');\n    if (/^a[_\\-0-9]|roster_?a/i.test(key)) uploadedA.push(text);\n    else if (/^b[_\\-0-9]|roster_?b/i.test(key)) uploadedB.push(text);\n    else generic.push(text);\n  }\n  if (uploadedA.length > 0 || uploadedB.length > 0) {\n    rawRosterA = uploadedA;\n    rawRosterB = uploadedB;\n  } else if (generic.length >= 2) {\n    const half = Math.ceil(generic.length / 2);\n    rawRosterA = generic.slice(0, half);\n    rawRosterB = generic.slice(half);\n  }\n}\n\nif (!Array.isArray(rawRosterA) || rawRosterA.length === 0 || !Array.isArray(rawRosterB) || rawRosterB.length === 0) {\n  structureError = \"Le payload doit contenir 'roster_a' et 'roster_b' (tableaux de fiches .txt, noms de fichiers .txt, ou objets joueurs).\";\n}\n\nif (structureError) {\n  return [{\n    json: {\n      is_valid_structure: false,\n      error_message: structureError\n    }\n  }];\n}\n\nconst resolvedInputsA = rawRosterA.slice(0, 3).map((e, i) => resolvePlayerEntry(e, `Joueur_A_${i + 1}`));\nconst resolvedInputsB = rawRosterB.slice(0, 3).map((e, i) => resolvePlayerEntry(e, `Joueur_B_${i + 1}`));\n\nconst systemPrompt = fs.readFileSync(SYSTEM_PROMPT_PATH, 'utf8');\nlet userTemplate = fs.readFileSync(USER_TEMPLATE_PATH, 'utf8');\nconst besoinStaff = (typeof effectiveObj.besoin_staff === 'string' && effectiveObj.besoin_staff.trim())\n  ? effectiveObj.besoin_staff.trim()\n  : fs.readFileSync(BESOIN_PATH, 'utf8');\n\nif (effectiveObj.fast_mode === true) {\n  const marker = '=== DUEL A ANALYSER MAINTENANT ===';\n  const idx = userTemplate.indexOf(marker);\n  if (idx !== -1) {\n    userTemplate = [\n      'Analyse et compare Roster A vs Roster B en JSON strict (clés: synergy_score_a, synergy_score_b, winner, win_prob_a, tactical_gap, roles_fit, win_conditions, verdict_summary, recrutement).',\n      '',\n      userTemplate.slice(idx)\n    ].join('\\n');\n  }\n}\n\nconst duel = promptBuilder.buildDuelMessages({\n  systemPrompt,\n  userTemplate,\n  besoinStaff,\n  rosterA: resolvedInputsA,\n  rosterB: resolvedInputsB\n});\n\nif (effectiveObj.fast_mode === true) {\n  // Compact JSON & concise system prompt for fast CPU execution (~60s instead of ~200s)\n  duel.messages[0].content = [\n    'Coach RLCS 3v3. Reponds UNIQUEMENT en JSON valide (cles: synergy_score_a, synergy_score_b, winner, win_prob_a, tactical_gap, roles_fit, win_conditions, verdict_summary, recrutement).',\n    'roles_fit={roster_a:[3],roster_b:[3]}, win_conditions=[3], recrutement={proposition_contrat,questions_entretien:[3],message_refus}.',\n    'Regles: Doublon role => \"(Doublon)\" + penalite. Sans 3rd Man Anchor => penalite critique. Chiffres reels uniquement. Textes concis.'\n  ].join('\\n');\n  duel.messages[1].content = JSON.stringify({\n    besoin: '1st+2nd+3rd Man, 2100-2450 MMR, eco boost',\n    pre_scores: duel.preScores,\n    roster_a: duel.playersA.map(p => ({ pseudo: p.pseudo, role: p.role, mmr: p.mmr, gpg: p.metrics_3v3.gpg, apg: p.metrics_3v3.apg, spg: p.metrics_3v3.spg, boost: p.metrics_3v3.boost_per_min, pass: p.metrics_3v3.pass_accuracy })),\n    roster_b: duel.playersB.map(p => ({ pseudo: p.pseudo, role: p.role, mmr: p.mmr, gpg: p.metrics_3v3.gpg, apg: p.metrics_3v3.apg, spg: p.metrics_3v3.spg, boost: p.metrics_3v3.boost_per_min, pass: p.metrics_3v3.pass_accuracy }))\n  });\n}\n\nconst model = (typeof effectiveObj.model === 'string' && effectiveObj.model.trim())\n  ? effectiveObj.model.trim()\n  : 'qwen2.5:3b';\n\nconst chatPayload = promptBuilder.buildChatPayload(model, duel.messages, {\n  ...(effectiveObj.fast_mode === true ? { num_ctx: 4096, num_predict: 480 } : { num_predict: 1024 })\n});\nchatPayload.keep_alive = '15m';\n\nconst bypassCache = effectiveObj.bypass_cache === true;\nconst forceOffline = effectiveObj.force_offline === true;\nconst saveReport = effectiveObj.save_report !== false;\nconst maxRetriesRaw = Number(effectiveObj.max_retries);\nconst maxRetries = Number.isInteger(maxRetriesRaw) ? Math.max(0, Math.min(3, maxRetriesRaw)) : 2;\n\nconst cacheSignature = JSON.stringify({\n  model,\n  fast_mode: effectiveObj.fast_mode === true,\n  besoinStaff,\n  playersA: duel.playersA,\n  playersB: duel.playersB\n});\nconst cacheKey = crypto.createHash('sha256').update(cacheSignature).digest('hex').slice(0, 16);\nconst cachePath = path.join(CACHE_DIR, `${cacheKey}.json`);\n\nlet cachedEntry = null;\nif (!bypassCache && !forceOffline && fs.existsSync(cachePath)) {\n  try {\n    const rawCache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));\n    if (rawCache && rawCache.verdict && rawCache.verdict.ollama_status === 'online') {\n      cachedEntry = rawCache;\n    }\n  } catch (_) {\n    cachedEntry = null;\n  }\n}\n\nreturn [{\n  json: {\n    is_valid_structure: true,\n    cache_hit: Boolean(cachedEntry),\n    cache_key: cacheKey,\n    cache_path: cachePath,\n    cached_entry: cachedEntry,\n    force_offline: forceOffline,\n    save_report: saveReport,\n    max_attempts: 1 + maxRetries,\n    playersA: duel.playersA,\n    playersB: duel.playersB,\n    preScores: duel.preScores,\n    ollama_request: chatPayload\n  }\n}];"
+      },
+      "id": "node-code-duel-prepare",
+      "name": "Code - Prepare Duel, Prompts v3 & Check Cache",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-duel-valid",
+              "leftValue": "={{ $json.is_valid_structure === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-duel-valid",
+      "name": "IF - Duel Payload Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [600, 320]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'error', code: 'INVALID_DUEL_PAYLOAD', message: $json.error_message || 'Payload de duel invalide.' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "node-duel-respond-400",
+      "name": "Respond 400 - Invalid Duel Payload",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [840, 520]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-cache-hit",
+              "leftValue": "={{ $json.cache_hit === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-cache-hit",
+      "name": "IF - Cache Hit",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [840, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-force-offline",
+              "leftValue": "={{ $json.force_offline === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-force-offline",
+      "name": "IF - Force Offline Fallback",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1080, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Code - Prepare Duel, Prompts v3 & Check Cache').first().json;\nconst store = $getWorkflowStaticData('global');\nconst execKey = `duel_${$execution.id}`;\nstore[execKey] = {\n  attempt: 1,\n  max_attempts: ctx.max_attempts || 3,\n  retry_history: [],\n  ollama_request: ctx.ollama_request,\n  final_raw_content: null\n};\n\nreturn [{\n  json: {\n    attempt: 1,\n    ollama_request: ctx.ollama_request\n  }\n}];"
+      },
+      "id": "node-code-init-retry",
+      "name": "Code - Init Retry Loop",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.ollama_request }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 360000
+        }
+      },
+      "id": "node-http-ollama-duel",
+      "name": "HTTP Request - Ollama Duel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 420],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst codeScoring = fs.readFileSync('/workspace/scripts_j2/hybrid_scoring.js', 'utf8');\nconst modScoring = { exports: {} };\n(new Function('module', 'exports', codeScoring))(modScoring, modScoring.exports);\nconst scoring = modScoring.exports;\nconst store = $getWorkflowStaticData('global');\nconst execKey = `duel_${$execution.id}`;\nconst state = store[execKey] || { attempt: 1, max_attempts: 1, retry_history: [], ollama_request: null };\n\nconst httpResp = $input.first().json || {};\nconst hasHttpOk = !httpResp.error && httpResp.statusCode === 200 && typeof httpResp.body?.message?.content === 'string' && httpResp.body.message.content.trim().length > 0;\nconst rawContent = hasHttpOk ? httpResp.body.message.content.trim() : null;\n\nlet validContract = false;\nlet failureReason = null;\n\nif (!hasHttpOk) {\n  failureReason = httpResp.error?.message || (httpResp.statusCode ? `HTTP ${httpResp.statusCode}` : 'Ollama injoignable ou timeout');\n} else {\n  const parsed = scoring.extractJsonSafe(rawContent);\n  const hasRequiredKeys = Boolean(\n    parsed && typeof parsed === 'object' && !Array.isArray(parsed)\n    && typeof parsed.synergy_score_a === 'number'\n    && typeof parsed.synergy_score_b === 'number'\n    && (parsed.winner === 'A' || parsed.winner === 'B')\n    && parsed.recrutement && typeof parsed.recrutement === 'object'\n  );\n  if (hasRequiredKeys) {\n    validContract = true;\n    state.final_raw_content = rawContent;\n  } else {\n    failureReason = 'JSON Ollama incomplet ou non conforme au contrat';\n  }\n}\n\nif (!validContract) {\n  state.retry_history.push({\n    attempt: state.attempt,\n    reason: failureReason\n  });\n}\n\nconst shouldRetry = !validContract && state.attempt < state.max_attempts;\nif (shouldRetry) {\n  state.attempt += 1;\n  const nextReq = JSON.parse(JSON.stringify(state.ollama_request));\n  nextReq.options = nextReq.options || {};\n  nextReq.options.temperature = Number((0.1 + (state.attempt - 1) * 0.05).toFixed(2));\n  state.ollama_request = nextReq;\n}\n\nreturn [{\n  json: {\n    should_retry: shouldRetry,\n    valid_contract: validContract,\n    attempt: state.attempt,\n    retry_history: state.retry_history,\n    ollama_request: state.ollama_request,\n    final_raw_content: state.final_raw_content\n  }\n}];"
+      },
+      "id": "node-code-validate-duel",
+      "name": "Code - Validate Duel JSON & Retry Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1800, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-should-retry",
+              "leftValue": "={{ $json.should_retry === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-should-retry",
+      "name": "IF - Should Retry Ollama",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2040, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\n\nfunction loadScriptModule(filePath) {\n  const code = fs.readFileSync(filePath, 'utf8');\n  const mod = { exports: {} };\n  (new Function('module', 'exports', code))(mod, mod.exports);\n  return mod.exports;\n}\n\nconst scoring = loadScriptModule('/workspace/scripts_j2/hybrid_scoring.js');\nconst dashboard = loadScriptModule('/workspace/scripts_j2/render_dashboard.js');\n\nconst ctx = $('Code - Prepare Duel, Prompts v3 & Check Cache').first().json;\nconst store = $getWorkflowStaticData('global');\nconst execKey = `duel_${$execution.id}`;\nconst state = store[execKey];\nif (state) delete store[execKey];\n\nlet verdict = null;\nlet attempts = 0;\nlet retryHistory = [];\n\nif (ctx.cache_hit && ctx.cached_entry) {\n  verdict = ctx.cached_entry.verdict;\n  attempts = 0;\n  retryHistory = [];\n} else if (ctx.force_offline) {\n  verdict = scoring.mergeWithOllama(ctx.playersA, ctx.playersB, null, { forceOffline: true });\n  attempts = 0;\n  retryHistory = [{ attempt: 0, reason: 'force_offline=true (test mode degrade)' }];\n} else {\n  const rawContent = state ? state.final_raw_content : ($input.first().json.final_raw_content || null);\n  attempts = state ? state.attempt : ($input.first().json.attempt || 1);\n  retryHistory = state ? state.retry_history : ($input.first().json.retry_history || []);\n  verdict = scoring.mergeWithOllama(ctx.playersA, ctx.playersB, rawContent);\n\n  // Save online result in cache\n  if (verdict.ollama_status === 'online') {\n    fs.mkdirSync(path.dirname(ctx.cache_path), { recursive: true });\n    fs.writeFileSync(ctx.cache_path, JSON.stringify({\n      cached_at: new Date().toISOString(),\n      cache_key: ctx.cache_key,\n      verdict\n    }, null, 2), 'utf8');\n  }\n}\n\nconst finalPayload = {\n  verdict,\n  roster_a: ctx.playersA,\n  roster_b: ctx.playersB\n};\n\nlet reportFile = null;\nif (ctx.save_report !== false) {\n  const templateHtml = fs.readFileSync('/workspace/ui/roster_report.html', 'utf8');\n  const renderedHtml = dashboard.injectPayloadIntoHtml(templateHtml, finalPayload);\n  fs.mkdirSync('/workspace/output', { recursive: true });\n  fs.writeFileSync('/workspace/output/roster_report_latest.html', renderedHtml, 'utf8');\n  reportFile = 'output/roster_report_latest.html';\n}\n\nreturn [{\n  json: {\n    status: 'ok',\n    schema_version: '3.0',\n    generated_at: new Date().toISOString(),\n    cache_hit: Boolean(ctx.cache_hit),\n    cache_key: ctx.cache_key,\n    attempts,\n    retry_history: retryHistory,\n    report_file: reportFile,\n    verdict,\n    roster_a: ctx.playersA,\n    roster_b: ctx.playersB\n  }\n}];"
+      },
+      "id": "node-code-merge-render",
+      "name": "Code - Merge Hybrid, Save Cache & Render HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2300, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-duel-respond-200",
+      "name": "Respond 200 - Duel Verdict & Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2540, 220]
+    }
+  ],
+  "connections": {
+    "Webhook - RL Duel": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare Duel, Prompts v3 & Check Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare Duel, Prompts v3 & Check Cache": {
+      "main": [
+        [
+          {
+            "node": "IF - Duel Payload Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Duel Payload Valid": {
+      "main": [
+        [
+          {
+            "node": "IF - Cache Hit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 - Invalid Duel Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Cache Hit": {
+      "main": [
+        [
+          {
+            "node": "Code - Merge Hybrid, Save Cache & Render HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF - Force Offline Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Force Offline Fallback": {
+      "main": [
+        [
+          {
+            "node": "Code - Merge Hybrid, Save Cache & Render HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Init Retry Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Init Retry Loop": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Ollama Duel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Ollama Duel": {
+      "main": [
+        [
+          {
+            "node": "Code - Validate Duel JSON & Retry Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Validate Duel JSON & Retry Decision": {
+      "main": [
+        [
+          {
+            "node": "IF - Should Retry Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Should Retry Ollama": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Ollama Duel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Merge Hybrid, Save Cache & Render HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Merge Hybrid, Save Cache & Render HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Duel Verdict & Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

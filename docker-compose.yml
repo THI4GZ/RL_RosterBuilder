@@ -20,9 +20,15 @@ services:
       - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=Europe/Paris
       - N8N_SECURE_COOKIE=false
+      - NODE_FUNCTION_ALLOW_BUILTIN=fs,path,crypto
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n/workflows:/backup/workflows:ro
+      - ./data:/workspace/data:ro
+      - ./prompts:/workspace/prompts:ro
+      - ./scripts_j2:/workspace/scripts_j2:ro
+      - ./ui:/workspace/ui:ro
+      - ./output:/workspace/output
     depends_on:
       - ollama
     restart: unless-stopped

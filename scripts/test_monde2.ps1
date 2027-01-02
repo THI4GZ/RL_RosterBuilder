@@ -132,4 +132,18 @@ try {
     Write-Host "OK - HTTP 422 recu." -ForegroundColor Green
 }
 
+Write-Host "`n=== [TEST 5] Scout IA directement depuis des fiches .txt (data/fiches_txt + besoin_staff.txt) ===" -ForegroundColor Cyan
+$txtPayload = @{
+    team_name = "RLCS TXT Selection"
+    source    = "fiches_txt"
+    files     = @("beastmode.txt", "zen.txt", "vatira.txt", "firstkiller.txt")
+} | ConvertTo-Json -Depth 4
+
+$r5 = Invoke-JsonPost -Uri "$BaseUrl/rl-scout" -JsonBody $txtPayload -TimeoutSec 75
+Assert-True ($r5.status -eq "ok") "status doit etre ok pour fiches_txt"
+Assert-True ($r5.players_evaluation.Count -eq 4) "4 joueurs .txt doivent etre evalues"
+Assert-True ($r5.criteria.min_mmr -eq 2100) "min_mmr doit etre extrait automatiquement de besoin_staff.txt (2100)"
+Assert-True ($r5.recommended_trio.is_complete_trio -eq $true) "Trio recommande doit etre complet"
+Write-Host "OK - Scout .txt reussi ! Trio recommande: 1st=$($r5.recommended_trio.'1st_man'.name), 2nd=$($r5.recommended_trio.'2nd_man'.name), 3rd=$($r5.recommended_trio.'3rd_man'.name) (Synergie: $($r5.recommended_trio.synergy_score)/100)" -ForegroundColor Green
+
 Write-Host "`nTOUS LES TESTS MONDE 2 ONT REUSSI !" -ForegroundColor Green

@@ -1,128 +1,80 @@
-# Memory — Avancement Monde 1 & Monde 2 (eSport Scouting & Roster Builder — Rocket League 3v3)
+# Memory — Avancement Complet Joueur 1 (eSport Scouting & Roster Builder — Rocket League 3v3)
 
-**Projet :** `eSport Scouting & Roster Builder` (binôme L3 — partie Joueur 1 : Monde 1 *"Ingestion & Data RL"* + Monde 2 *"Analyse IA & Roster Builder"*)  
+**Projet :** `RL_RosterBuilder` (binôme L3 — partie Joueur 1 : Workflows n8n, ingestion `.txt`/JSON, Ollama, boucle de retry, cache et génération rapport HTML)  
+**Dépôt GitHub :** `https://github.com/THI4GZ/RL_RosterBuilder`  
 **Workspace :** `c:\Users\gweno\OneDrive\Documents\Information\FAC\Année 2026-2027\semestre1\ia\tp_note`  
-**Dernière mise à jour :** 2026-12-11
+**Dernière mise à jour :** 2026-12-29
 
 ---
 
-## 1. État des quêtes StudiQuest
+## 1. État complet des workflows n8n (Joueur 1)
 
-| Quête / Monde | Description | Statut | Preuve / Validation |
-| :--- | :--- | :--- | :--- |
-| **`[Q1-01]`** (100 XP) | Setup arène locale `n8n` + `Ollama` et vérification `/api/tags` | **Terminé & Vérifié** | `GET http://localhost:5678/webhook/ollama-check` retourne `qwen2.5:3b` (`3.1B`, `Q4_K_M`) via `http://ollama:11434/api/tags`. |
-| **`[Q1-03]`** (250 XP) | Pipeline n8n d'ingestion, typage et calcul de métriques dérivées | **Terminé & Vérifié** | `POST http://localhost:5678/webhook/rl-ingest` normalise 3 et 6 joueurs (`offense_index`, `defense_index`, `overall_rating`, `playstyle_infered`, `playstyle_mismatch`). |
-| **`[Q1-04]`** (100 XP) | Bouclier anti-données incomplètes (`IF` + fallbacks + `warnings`) | **Terminé & Vérifié** | Aucun crash sur données nulles/négatives/chaînes/aberrantes (`warnings_total: 7` tracés) ; HTTP `400` sur payload invalide, HTTP `422` si 0 joueur exploitable. |
-| **`[Monde 2 — M2-01]`** | Scout IA Ollama (`qwen2.5:3b`) + Roster Builder 3v3 + Bouclier anti-hallucination | **Terminé & Vérifié** | `POST http://localhost:5678/webhook/rl-scout` (ID `M201ScoutOllama001`) évalue les 6 joueurs de `data/mock_players.json`, recommande le trio `Zenith + Koda + Bastion` (`85/100`), accepte les payloads bruts ou déjà normalisés Monde 1, et gère `400` / `422` / `502` + réparation JSON/fallback déterministe. |
+| Workflow | Fichier | Webhook | Statut | Rôle concret |
+| :--- | :--- | :--- | :--- | :--- |
+| **`[Q1-01]`** | `n8n/workflows/q1-01-ollama-check.json` | `GET /webhook/ollama-check` | **Terminé & Vérifié** | Vérifie la connexion entre `rl-n8n` et `rl-ollama` (`qwen2.5:3b`). |
+| **`[Q1-03 & Q1-04]`** | `n8n/workflows/q1-03-04-ingestion-shield.json` | `POST /webhook/rl-ingest` | **Terminé & Vérifié** | Lit et nettoie les fiches joueurs en **`.txt`** (upload fichier, texte brut, dossier `data/fiches_txt/`, CV texte libre avec **branche d'extraction IA `qwen2.5:3b`**) et en **JSON** ; gère fallbacks, `warnings[]`, `400` et `422`. |
+| **`[M2-01]`** | `n8n/workflows/m2-scout-ollama.json` | `POST /webhook/rl-scout` | **Terminé & Vérifié** | Scout IA (`qwen2.5:3b`) sur fiches `.txt` ou JSON (+ lecture auto de `data/besoin_staff.txt`) : verdicts individuels, meilleur trio 3v3, bouclier anti-hallucination et réparation JSON. |
+| **`[M3-01]`** | `n8n/workflows/m3-duel-orchestrator.json` | `POST /webhook/rl-duel` | **Terminé & Vérifié** | Orchestration complète Duel A vs B (fiches `.txt` + prompts v3 de J2 + **cache SHA-256** + **boucle de retry** Ollama + fusion hybride 35 %/65 % + fallback hors-ligne + **rapport HTML** `output/roster_report_latest.html`). |
 
 ---
 
-## 2. Infrastructure Docker & Modèle LLM
+## 2. Infrastructure Docker & Volumes partagés
 
 Définie dans `docker-compose.yml` :
 - **`rl-ollama`** (`ollama/ollama:latest`)
-  - Port exposé hôte : `11435:11434` (pour éviter un conflit avec l'installation Windows locale d'Ollama sur `11434`).
-  - Adresse interne depuis n8n : `http://ollama:11434`.
-  - Modèle téléchargé et présent : **`qwen2.5:3b`** (`1.9 Go`, `Q4_K_M`, contexte `32768`).
-- **`rl-n8n`** (`docker.n8n.io/n8nio/n8n:latest`, version observée **`2.49.8`**)
-  - Interface web & webhooks : `http://localhost:5678`
-  - Volume de persistance dédié : `tp_note_n8n_data`
-  - Montage des workflows : `./n8n/workflows:/backup/workflows:ro`
-  - Note : le compte administrateur local de l'interface web (`http://localhost:5678`) a été configuré par l'utilisateur le 2026-12-11.
+  - Port hôte : `11435:11434` ; adresse interne depuis n8n : `http://ollama:11434`.
+  - Modèle présent : **`qwen2.5:3b`** (`1.9 Go`, `Q4_K_M`).
+- **`rl-n8n`** (`docker.n8n.io/n8nio/n8n:latest`, version **`2.49.8`**)
+  - Webhooks : `http://localhost:5678`
+  - Variable ajoutée : `NODE_FUNCTION_ALLOW_BUILTIN=fs,path,crypto` (lecture directe des `.txt`, prompts v3, scripts J2 et écriture du cache/HTML).
+  - Volumes montés :
+    - `./n8n/workflows:/backup/workflows:ro`
+    - `./data:/workspace/data:ro`
+    - `./prompts:/workspace/prompts:ro`
+    - `./scripts_j2:/workspace/scripts_j2:ro`
+    - `./ui:/workspace/ui:ro`
+    - `./output:/workspace/output` (rapports HTML générés + cache JSON dans `output/cache/`).
 
 ---
 
-## 3. Fichiers créés dans le workspace
+## 3. Résultats des batteries de tests (2026-12-29)
 
-- `docker-compose.yml` — Orchestration des conteneurs `rl-ollama` et `rl-n8n`.
-- `data/mock_players.json` — Contrat JSON d'entrée (J1 ↔ J2) avec 6 joueurs mockés (`Zenith`, `Koda`, `Bastion`, `Valkyr`, `Pulse`, `Anchor`).
-- `n8n/workflows/q1-01-ollama-check.json` — Workflow `[Q1-01] Check Ollama Connection` (ID `Q101OllamaCheck001`, importé et publié).
-- `n8n/workflows/q1-03-04-ingestion-shield.json` — Workflow `[Q1-03 & Q1-04] RL Ingestion & Shield` (ID `Q103Q104IngestionShield001`, importé et publié).
-- `n8n/workflows/m2-scout-ollama.json` — Workflow `[M2-01] RL Scout & Roster Builder (Ollama)` (ID `M201ScoutOllama001`, importé et publié).
-- `scripts/test_pipeline.ps1` — Batterie de tests PowerShell Monde 1 (Q1-01 + 4 tests pipeline).
-- `scripts/test_monde2.ps1` — Batterie de tests PowerShell Monde 2 (non-régression + 6 joueurs + entrée normalisée Monde 1 + `400` / `422`).
-- `README.md` — Documentation rapide de démarrage et des endpoints.
-- `memory.md` — Ce journal d'avancement.
-
----
-
-## 4. Architecture du pipeline n8n & Contrats JSON
-
-### Monde 1 — Ingestion (`POST /webhook/rl-ingest`)
-```json
-{
-  "team_name": "Scouting Pool Alpha",
-  "players": [
-    {
-      "player_id": "rl_001",
-      "name": "Zenith",
-      "mmr": 1840,
-      "gpg": 1.35,
-      "apg": 0.85,
-      "spg": 1.40,
-      "shooting_pct": 34.5,
-      "boost_per_min": 410,
-      "demos_per_game": 2.4,
-      "playstyle": "1st_man"
-    }
-  ]
-}
-```
-- **Normalisation & fallbacks** (`Code - Normalize & Shield`) : identité (`player_id`/`name`), bornage stats, tolérance virgules/`%`, métriques dérivées (`offense_index`, `defense_index`, `overall_rating`), `playstyle_infered`, `playstyle_mismatch` et `warnings[]`.
-- **Sortie Monde 1** (`schema_version: "1.0"`, HTTP `200`) : prête à être consommée directement par Monde 2.
-
-### Monde 2 — Analyse IA & Roster Builder (`POST /webhook/rl-scout`)
-- **Entrée acceptée :**
-  - Soit un payload brut (`{ team_name, criteria?, players }`, `criteria` optionnel : `min_mmr`, `required_roles`, `max_warnings`, `allow_mismatch`, `notes`) → délègue automatiquement à `POST http://localhost:5678/webhook/rl-ingest` ;
-  - Soit la sortie déjà normalisée du Monde 1 (`schema_version === "1.0"` + `metrics` & `warnings` présents) + `criteria` optionnel.
-- **Appel Ollama (`HTTP Request - Ollama Chat`) :**
-  - `POST http://ollama:11434/api/chat` (`model: "qwen2.5:3b"`, `stream: false`, `format: "json"`, `keep_alive: "15m"`, `temperature: 0.1`, `num_predict: 320`, timeout `60000` ms).
-  - Prompt tabulaire compact plaçant `recommended_trio` en tête de réponse pour respecter le budget CPU (~34-37s par appel).
-- **Bouclier anti-hallucination & JSON cassé (`Code - Validate & Shield LLM Output`) :**
-  - Nettoyage des fences markdown, extraction `{...}` et réparation automatique des JSON tronqués (fermeture chaînes/crochets/accolades, suppression de propriété incomplète).
-  - Rejet de toute entrée joueur hallucinée (inconnue de l'entrée), validation stricte des enums (`verdict`: `"ACCEPTE" | "A_L_ESSAI" | "REFUSE"`, `recommended_role`: `"1st_man" | "2nd_man" | "3rd_man"`).
-  - Garde-fous durs sur les critères (`min_mmr`, `max_warnings`, `allow_mismatch`) et remontée systématique de `playstyle_mismatch` et `warnings[]` dans `concerns[]`.
-  - Validation du `recommended_trio` (3 `player_id` distincts couvrant `1st_man`, `2nd_man`, `3rd_man`, en évitant les joueurs `REFUSE` si possible) avec recalcul déterministe si le trio LLM est incomplet/dupliqué/incohérent.
-  - Traçabilité complète dans `llm_validation` (`valid_json`, `fallback_used`, `trio_fallback_used`, `issues[]`, `eval_duration_ms`).
-- **Gestion d'erreurs `IF` :**
-  - HTTP `400` (`INVALID_PAYLOAD`) si `players` absent/vide ;
-  - HTTP `422` (`NO_VALID_PLAYERS`) si aucun joueur exploitable après ingestion Monde 1 ;
-  - HTTP `502` (`OLLAMA_BAD_GATEWAY` / `INVALID_LLM_RESPONSE` / `INGESTION_BAD_GATEWAY`) si Ollama timeout/erre ou renvoie une réponse non-JSON inexploitable.
+1. **`scripts/test_pipeline.ps1` (Monde 1 JSON)** : **5/5 passés** (`ollama-check`, trio nominal, données sales `Glitch` avec 7 warnings, payload invalide `400`, 6 joueurs `mock_players.json`).
+2. **`scripts/test_txt_ingest.ps1` (Ingestion `.txt` + IA)** : **6/6 passés** :
+   - `[TXT-1]` Lecture directe des **18 fiches `.txt`** dans `data/fiches_txt/` → `valid_count=18`, `warnings_total=0`.
+   - `[TXT-2]` Envoi brut `text/plain` (`zen.txt`) → `Zen`, `2445 MMR`, `2nd Man Playmaker`, `warnings=0`.
+   - `[TXT-3]` Upload multipart de fichiers `.txt` (`vatira.txt` + `01_cv_prof_texte_libre.txt`) → `valid_count=2` (`Vatira`, `ProfX_RL` avec `apg=0.85`), `warnings_total=4`.
+   - `[TXT-4]` Corps `text/plain` vide (`03_champs_vides.txt`) → `HTTP 400`.
+   - `[TXT-5]` Upload fichier `.txt` vide (`03_champs_vides.txt`) → `HTTP 422`.
+   - `[TXT-6]` CV libre imprévu du prof (*"1380 de cote, 1,5 but par partie, dans les cages..."*) → extraction IA `qwen2.5:3b` (`SkyZ`, `1380`, `1.5`, `0.7`, `2.2`, `365`, `3rd_man`, `ai_extracted=true`).
+3. **`scripts/test_monde2.ps1` (Monde 2 Scout IA + `.txt`)** : **6/6 passés** :
+   - Non-régression `ollama-check`, 6 joueurs `mock_players.json`, entrée déjà normalisée Monde 1 + mismatch/warnings, erreurs `400` / `422`, et `[TEST 5]` Scout IA directement sur les fiches `.txt` (`beastmode.txt`, `zen.txt`, `vatira.txt`, `firstkiller.txt` + `besoin_staff.txt` `min_mmr=2100`) → trio `BeastMode + Zen + Vatira` (`85/100`).
+4. **`scripts/test_duel_m3.ps1` (Workflow 3 Duel A vs B)** : **5/5 passés** :
+   - `[DUEL-1]` Fiches `.txt` (`Zen` `GPG=0.96` exact) + `force_offline=true` → `Winner=A (97 vs 79)`, génération de `output/roster_report_latest.html`.
+   - `[DUEL-2]` Boucle de retry réelle (modèle inexistant, `max_retries=1`) → `attempts=2`, bascule propre sur `offline_fallback`.
+   - `[DUEL-3]` Duel live Ollama (`qwen2.5:3b`, `fast_mode=true`) sur 6 fiches `.txt` → `online`, `hybrid_ollama`, `Winner=A (99 vs 70)` en `47.4 s` (`Attempts=1`), sauvegarde du cache `960e48fdcaec0cae`.
+   - `[DUEL-4]` Cache Hit sur le même duel → `cache_hit=true` en `224 ms`.
+   - `[DUEL-5]` Payload invalide → `HTTP 400`.
 
 ---
 
-## 5. Résultats de tests exécutés (2026-12-11)
+## 4. Incident Log (notes techniques résolues)
 
-### Monde 1 (`scripts/test_pipeline.ps1`) — 5/5 passés
-1. **`[Q1-01]` Check Ollama (`GET /webhook/ollama-check`)** : OK, modèle `qwen2.5:3b` détecté.
-2. **`[TEST 1]` Trio nominal (3 joueurs)** : OK, `valid_count: 3`, `warnings_total: 0`.
-3. **`[TEST 2]` Données sales (`Glitch`)** : OK, `valid_count: 1`, `warnings_total: 7`.
-4. **`[TEST 3]` Payload invalide** : OK, `HTTP 400`.
-5. **`[TEST 4]` Jeu complet 6 joueurs (`data/mock_players.json`)** : OK, `valid_count: 6`, `warnings_total: 0`.
-
-### Monde 2 (`scripts/test_monde2.ps1`) — 5/5 passés
-1. **`[TEST 0]` Non-régression Monde 1** : OK (`qwen2.5:3b` détecté).
-2. **`[TEST 1]` 6 joueurs bruts (`data/mock_players.json`) + `min_mmr: 1700`** : OK (`eval_duration_ms: 36594`), `Zenith` / `Koda` / `Bastion` / `Pulse` `ACCEPTE`, `Valkyr` (`1680`) et `Anchor` (`1690`) `REFUSE`, trio recommandé `Zenith (1st_man) + Koda (2nd_man) + Bastion (3rd_man)` (synergie `85/100`), réparation JSON + fallback déterministe validés sur les joueurs tronqués en fin de flux.
-3. **`[TEST 2]` Sortie normalisée Monde 1 + joueur `Chaos` (`playstyle_mismatch: true`, `warnings_count: 1`, `allow_mismatch: false`)** : OK (`eval_duration_ms: 34182`, `valid_json: true`, `trio_fallback_used: false`), `mismatch` et `warning` tracés dans `concerns[]`.
-4. **`[TEST 3]` Payload invalide** : OK (`HTTP 400`).
-5. **`[TEST 4]` 0 joueur exploitable** : OK (`HTTP 422`).
+1. **Port `11434` / `5678` sous Windows** : `rl-ollama` exposé sur `11435:11434` côté hôte ; `rl-n8n` utilise `http://ollama:11434` en interne.
+2. **CLI n8n `2.49.8`** : toujours utiliser `n8n publish:workflow --id=...` suivi de `docker restart rl-n8n` après `n8n import:workflow`.
+3. **Chargement des scripts J2 dans n8n (`DisallowedModuleError`)** : n8n `2.49.8` bloque `require('/workspace/scripts_j2/...')` dans le task runner ; résolu en chargeant les scripts UMD via `fs.readFileSync` + `new Function(...)` avec `NODE_FUNCTION_ALLOW_BUILTIN=fs,path,crypto`.
+4. **Latence CPU `qwen2.5:3b`** : dans `m2-scout-ollama.json`, prompt tabulaire compact (`num_predict: 320`, `~34-37s`) ; dans `m3-duel-orchestrator.json`, `timeout: 360000 ms` + option `fast_mode: true` (`~164s` en live, puis `201 ms` via cache).
 
 ---
 
-## 6. Incident Log (problèmes rencontrés et résolus)
+## 5. Commandes utiles
 
-1. **Port `11434` potentiellement occupé sur l'hôte Windows** : Ollama Desktop Windows utilisait déjà `127.0.0.1:11434`. Mapping hôte changé en `11435:11434` dans `docker-compose.yml` ; n8n continue d'utiliser `http://ollama:11434` sur le réseau Docker interne.
-2. **Conflit sur le port `5678` au démarrage de `rl-n8n`** : un ancien conteneur Docker nommé `n8n` (créé 2 semaines plus tôt) écoutait déjà sur `5678`. Résolu par `docker stop n8n` (conservé intact sans suppression) puis `docker-compose up -d --force-recreate n8n`.
-3. **CLI n8n `2.49.8` pour activation des workflows** : la commande `n8n update:workflow` est dépréciée ; utilisation de `n8n publish:workflow --id=...` suivie d'un `docker restart rl-n8n` pour enregistrer les webhooks actifs.
-4. **Écran "Set up owner account" à l'ouverture de `http://localhost:5678`** : normal car `rl-n8n` utilise un nouveau volume isolé (`tp_note_n8n_data`) et les workflows avaient été importés via CLI avant la création du compte web.
-5. **Budget latence `qwen2.5:3b` sur CPU sous timeout `60000 ms` (Monde 2)** : sur cet hôte CPU Docker (`~24-35 t/s` en prompt, `~10 t/s` en génération) et sans modifier `num_ctx` (qui déclenchait un redémarrage de `llama-server` de `11s`), un prompt JSON verbeux (`773–1332` tokens) dépassait `60000 ms`. Résolu en utilisant un tableau compact (`~310` tokens en entrée), `keep_alive: "15m"`, `num_predict: 320` et `recommended_trio` en tête du JSON de sortie, combiné au bouclier de réparation/fallback déterministe (`~34-37s` par appel).
-
----
-
-## 7. Commandes utiles & Suite
-
-- Démarrer la stack : `docker-compose up -d`
-- Tester Monde 1 : `powershell -ExecutionPolicy Bypass -File .\scripts\test_pipeline.ps1`
-- Tester Monde 2 : `powershell -ExecutionPolicy Bypass -File .\scripts\test_monde2.ps1`
-- Interface n8n : `http://localhost:5678`
-- **Prochaine étape :** brancher le dataset final de J2 (`[Q1-02]`) et connecter l'interface / présentation finale.
+- Démarrer la stack : `docker compose up -d`
+- Tester Workflow 1 (JSON + `.txt`) :
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\test_pipeline.ps1`
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\test_txt_ingest.ps1`
+- Tester Workflow 2 (Scout IA + `.txt`) :
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\test_monde2.ps1`
+- Tester Workflow 3 (Duel A vs B, Cache, Retry, HTML) :
+  - `powershell -ExecutionPolicy Bypass -File .\scripts\test_duel_m3.ps1`
+- Ouvrir le rapport HTML généré : `output/roster_report_latest.html`

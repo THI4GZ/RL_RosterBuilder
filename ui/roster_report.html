@@ -217,6 +217,65 @@
       font-size: 0.82rem;
     }
 
+    .cv-import-bar {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 12px;
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cv-import-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(59, 130, 246, 0.25));
+      color: var(--text-primary);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--neon-purple);
+    }
+
+    .btn-duel.n8n-btn {
+      margin-top: 0;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+      background: linear-gradient(135deg, #16A34A, #22C55E);
+      border-color: rgba(74, 222, 128, 0.55);
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.3);
+    }
+
+    .cv-status-pill {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .cv-status-pill.ok {
+      color: #86EFAC;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
     /* ALERTE OLLAMA OFFLINE */
     .alert-banner {
       background: rgba(239, 68, 68, 0.12);
@@ -659,6 +718,26 @@
           <select id="select-b-2" aria-label="Roster B Joueur 3"></select>
         </div>
       </div>
+
+      <div class="cv-import-bar">
+        <div class="cv-import-controls">
+          <input id="cv-file-input" type="file" accept=".txt,.json" multiple style="display:none;" />
+          <button id="btn-import-cv" class="btn-secondary" type="button">Importer CV (.txt)</button>
+          <select id="cv-target-slot" aria-label="Poste cible pour le CV importe">
+            <option value="select-a-1">Placer dans Roster A - Poste 2</option>
+            <option value="select-a-0">Placer dans Roster A - Poste 1</option>
+            <option value="select-a-2">Placer dans Roster A - Poste 3</option>
+            <option value="select-b-1">Placer dans Roster B - Poste 2</option>
+            <option value="select-b-0">Placer dans Roster B - Poste 1</option>
+            <option value="select-b-2">Placer dans Roster B - Poste 3</option>
+          </select>
+          <span id="cv-import-status" class="cv-status-pill">Aucun CV .txt importe (selection standard)</span>
+        </div>
+        <button id="btn-launch-n8n-duel" class="btn-duel n8n-btn" type="button">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label">Analyser Duel via n8n</span>
+        </button>
+      </div>
     </section>
 
     <!-- BANNIERE ALERTE OLLAMA OFFLINE -->
@@ -987,13 +1066,23 @@ LIVRABLE ATTENDU POUR LE STAFF :
       const selectIdsA = ['select-a-0', 'select-a-1', 'select-a-2'];
       const selectIdsB = ['select-b-0', 'select-b-1', 'select-b-2'];
 
+      function ensurePlayerInCatalog(player) {
+        if (!player || !player.pseudo) return;
+        const idx = DEMO_CATALOG.findIndex((p) => p.pseudo === player.pseudo);
+        if (idx >= 0) DEMO_CATALOG[idx] = player;
+        else DEMO_CATALOG.push(player);
+        byPseudo[player.pseudo] = player;
+      }
+
       function populateSelectors() {
         [...selectIdsA, ...selectIdsB].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
+          const prev = el.value;
           el.innerHTML = DEMO_CATALOG.map((p) => (
             `<option value="${p.pseudo}">${p.pseudo} (${p.role.split(' ')[0]} &bull; ${p.mmr})</option>`
           )).join('');
+          if (prev && byPseudo[prev]) el.value = prev;
         });
       }
 
@@ -1017,17 +1106,66 @@ LIVRABLE ATTENDU POUR LE STAFF :
       }
 
       // 1. Rendu initial immediat hors-ligne depuis #rl-initial-payload
-      populateSelectors();
-      applyPresetToSelectors('scenario_02');
-
       const rawScript = document.getElementById('rl-initial-payload');
-      if (rawScript && window.RLDashboard) {
+      let initialPayload = null;
+      if (rawScript) {
         try {
-          const initialPayload = JSON.parse(rawScript.textContent);
-          window.RLDashboard.renderToDom(document, initialPayload);
+          initialPayload = JSON.parse(rawScript.textContent);
+          (initialPayload.roster_a || []).forEach(ensurePlayerInCatalog);
+          (initialPayload.roster_b || []).forEach(ensurePlayerInCatalog);
         } catch (err) {
           console.error('Erreur chargement payload initial:', err);
         }
+      }
+      populateSelectors();
+      if (initialPayload && Array.isArray(initialPayload.roster_a) && Array.isArray(initialPayload.roster_b)) {
+        initialPayload.roster_a.forEach((p, i) => {
+          const el = document.getElementById(selectIdsA[i]);
+          if (el && p && p.pseudo) el.value = p.pseudo;
+        });
+        initialPayload.roster_b.forEach((p, i) => {
+          const el = document.getElementById(selectIdsB[i]);
+          if (el && p && p.pseudo) el.value = p.pseudo;
+        });
+      } else {
+        applyPresetToSelectors('scenario_02');
+      }
+
+      if (initialPayload && window.RLDashboard) {
+        window.RLDashboard.renderToDom(document, initialPayload);
+      }
+
+      function refreshCardsPreview() {
+        if (!window.RLHybridScoring || !window.RLDashboard) return;
+        const { rosterA, rosterB } = getSelectedRosters();
+        const cmp = window.RLHybridScoring.compareRosters(rosterA, rosterB);
+        const previewVerdict = {
+          synergy_score_a: cmp.roster_a.score,
+          synergy_score_b: cmp.roster_b.score,
+          winner: cmp.winner,
+          win_prob_a: cmp.win_prob_a,
+          roles_fit: {
+            roster_a: cmp.roster_a.roles_fit,
+            roster_b: cmp.roster_b.roles_fit,
+          },
+          verdict_summary: 'Apercu local mis a jour : clique sur "Analyser Duel via n8n" pour lancer le verdict IA.',
+          tactical_gap: 'En attente de l analyse IA Ollama via n8n...',
+          win_conditions: [
+            'Clique sur "Analyser Duel via n8n" pour generer les 3 conditions de victoire.',
+            'Le score ci-dessus est un pre-calcul mathematique instantane.',
+            'Les cartes joueurs affichent deja les vrais chiffres du CV importe.'
+          ],
+          recrutement: {
+            proposition_contrat: 'En attente de lancement du duel n8n...',
+            questions_entretien: ['Lancer "Analyser Duel via n8n" pour obtenir les questions IA.'],
+            message_refus: 'En attente de lancement du duel n8n...'
+          }
+        };
+        window.RLDashboard.renderToDom(document, {
+          verdict: previewVerdict,
+          roster_a: cmp.roster_a.players,
+          roster_b: cmp.roster_b.players,
+        });
       }
 
       // 2. Changement de preset
@@ -1036,6 +1174,7 @@ LIVRABLE ATTENDU POUR LE STAFF :
         scenarioSelect.addEventListener('change', (e) => {
           if (e.target.value !== 'custom') {
             applyPresetToSelectors(e.target.value);
+            refreshCardsPreview();
           }
         });
       }
@@ -1044,6 +1183,7 @@ LIVRABLE ATTENDU POUR LE STAFF :
         if (el) {
           el.addEventListener('change', () => {
             if (scenarioSelect) scenarioSelect.value = 'custom';
+            refreshCardsPreview();
           });
         }
       });
@@ -1125,6 +1265,128 @@ LIVRABLE ATTENDU POUR LE STAFF :
           btnDuel.classList.remove('loading');
           btnDuel.disabled = false;
           btnDuel.querySelector('.btn-label').textContent = 'Lancer Duel Ollama';
+        });
+      }
+
+      // 4. Import de CV .txt et lancement de Duel via les webhooks n8n
+      const N8N_INGEST_URL = 'http://localhost:5678/webhook/rl-ingest';
+      const N8N_DUEL_URL = 'http://localhost:5678/webhook/rl-duel';
+
+      const cvInput = document.getElementById('cv-file-input');
+      const btnImportCv = document.getElementById('btn-import-cv');
+      const cvStatus = document.getElementById('cv-import-status');
+      const cvTargetSlot = document.getElementById('cv-target-slot');
+      const btnN8nDuel = document.getElementById('btn-launch-n8n-duel');
+
+      if (btnImportCv && cvInput) {
+        btnImportCv.addEventListener('click', () => cvInput.click());
+
+        cvInput.addEventListener('change', async () => {
+          const files = Array.from(cvInput.files || []);
+          if (files.length === 0) return;
+
+          btnImportCv.disabled = true;
+          if (cvStatus) {
+            cvStatus.classList.remove('ok');
+            cvStatus.textContent = 'Lecture du CV via n8n (+ IA si texte libre)...';
+          }
+
+          let importedPlayers = [];
+          try {
+            const fd = new FormData();
+            files.forEach((f, idx) => fd.append(`cv${idx + 1}`, f));
+            const res = await fetch(N8N_INGEST_URL, { method: 'POST', body: fd });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.players)) importedPlayers = data.players;
+            }
+          } catch (_) {
+            importedPlayers = [];
+          }
+
+          // Repli local si n8n est eteint
+          if (importedPlayers.length === 0 && window.RLHybridScoring) {
+            for (const f of files) {
+              const txt = await f.text();
+              const parsed = window.RLHybridScoring.parsePlayerProfile(txt, f.name.replace(/\.(txt|json)$/i, ''));
+              importedPlayers.push(parsed);
+            }
+          }
+
+          if (importedPlayers.length > 0) {
+            importedPlayers.forEach(ensurePlayerInCatalog);
+            populateSelectors();
+            const targetId = cvTargetSlot ? cvTargetSlot.value : 'select-a-1';
+            const allSlots = [...selectIdsA, ...selectIdsB];
+            const startIdx = Math.max(0, allSlots.indexOf(targetId));
+            importedPlayers.forEach((p, offset) => {
+              const slotEl = document.getElementById(allSlots[(startIdx + offset) % allSlots.length]);
+              if (slotEl) slotEl.value = p.pseudo;
+            });
+            if (scenarioSelect) scenarioSelect.value = 'custom';
+            refreshCardsPreview();
+
+            if (cvStatus) {
+              cvStatus.classList.add('ok');
+              const summary = importedPlayers.map((p) => `${p.pseudo} (${p.mmr} MMR${p.ai_extracted ? ', IA' : ''})`).join(' | ');
+              cvStatus.textContent = `CV pret : ${summary} -> clique sur "Analyser Duel via n8n"`;
+            }
+          } else if (cvStatus) {
+            cvStatus.classList.remove('ok');
+            cvStatus.textContent = 'Impossible de lire ce CV (.txt vide ?)';
+          }
+
+          btnImportCv.disabled = false;
+          cvInput.value = '';
+        });
+      }
+
+      if (btnN8nDuel) {
+        btnN8nDuel.addEventListener('click', async () => {
+          btnN8nDuel.classList.add('loading');
+          btnN8nDuel.disabled = true;
+          btnN8nDuel.querySelector('.btn-label').textContent = 'Analyse n8n en cours (~45s)...';
+
+          const { rosterA, rosterB } = getSelectedRosters();
+          let rendered = false;
+
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 180000);
+            const res = await fetch(N8N_DUEL_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ roster_a: rosterA, roster_b: rosterB, fast_mode: true }),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.verdict && window.RLDashboard) {
+                window.RLDashboard.renderToDom(document, {
+                  verdict: data.verdict,
+                  roster_a: data.roster_a || rosterA,
+                  roster_b: data.roster_b || rosterB,
+                });
+                if (cvStatus && data.cache_hit) {
+                  cvStatus.classList.add('ok');
+                  cvStatus.textContent = 'Resultat charge depuis le cache n8n !';
+                }
+                rendered = true;
+              }
+            }
+          } catch (_) {
+            rendered = false;
+          }
+
+          if (!rendered && window.RLHybridScoring && window.RLDashboard) {
+            const verdict = window.RLHybridScoring.mergeWithOllama(rosterA, rosterB, null, { forceOffline: true });
+            window.RLDashboard.renderToDom(document, { verdict, roster_a: rosterA, roster_b: rosterB });
+          }
+
+          btnN8nDuel.classList.remove('loading');
+          btnN8nDuel.disabled = false;
+          btnN8nDuel.querySelector('.btn-label').textContent = 'Analyser Duel via n8n';
         });
       }
     })();

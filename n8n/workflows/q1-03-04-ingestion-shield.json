@@ -1,6 +1,6 @@
 {
   "id": "Q103Q104IngestionShield001",
-  "name": "[Q1-03 & Q1-04] RL Ingestion & Shield",
+  "name": "[Q1-03 & Q1-04] RL Ingestion & Shield (.txt + IA + JSON)",
   "nodes": [
     {
       "parameters": {
@@ -13,8 +13,18 @@
       "name": "Webhook - RL Ingest",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 320],
+      "position": [160, 320],
       "webhookId": "q1-03-rl-ingest"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\n\nconst item = $input.first();\nconst input = item.json || {};\nconst headers = input.headers || {};\nconst contentType = String(headers['content-type'] || headers['Content-Type'] || '').toLowerCase();\nconst body = input.body !== undefined ? input.body : input;\n\nconst FICHES_DIR = '/workspace/data/fiches_txt';\nconst rawEntries = [];\nlet teamName = 'Unnamed Roster';\nlet inputSource = 'json';\nlet structureError = null;\nlet useAi = true;\n\nfunction splitTxtFiches(text) {\n  const str = String(text || '').trim();\n  if (!str) return [];\n  const parts = str.split(/(?=^FICHE JOUEUR\\b)/gim).map(s => s.trim()).filter(Boolean);\n  if (parts.length > 1) return parts;\n  const hrParts = str.split(/\\r?\\n\\s*---{3,}\\s*\\r?\\n/).map(s => s.trim()).filter(Boolean);\n  return hrParts.length > 1 ? hrParts : [str];\n}\n\nfunction tryParseJsonText(txt) {\n  const t = String(txt || '').trim();\n  if (!t || (!t.startsWith('{') && !t.startsWith('['))) return null;\n  try { return JSON.parse(t); } catch (_) { return null; }\n}\n\nconst binaryKeys = item.binary ? Object.keys(item.binary) : [];\nif (binaryKeys.length > 0) {\n  inputSource = 'upload_txt';\n  if (body && typeof body === 'object' && (body.use_ai === false || body.use_ai === 'false')) useAi = false;\n  for (const key of binaryKeys) {\n    const bin = item.binary[key];\n    let buf;\n    try {\n      buf = await this.helpers.getBinaryDataBuffer(0, key);\n    } catch (_) {\n      buf = bin?.data ? Buffer.from(bin.data, 'base64') : Buffer.from('');\n    }\n    const text = buf.toString('utf8');\n    const maybeJson = tryParseJsonText(text);\n    if (maybeJson && !Array.isArray(maybeJson) && Array.isArray(maybeJson.players)) {\n      if (typeof maybeJson.team_name === 'string' && maybeJson.team_name.trim()) teamName = maybeJson.team_name.trim();\n      maybeJson.players.forEach(p => rawEntries.push({ kind: 'json', data: p, filename: bin.fileName || key }));\n    } else if (Array.isArray(maybeJson)) {\n      maybeJson.forEach(p => rawEntries.push({ kind: 'json', data: p, filename: bin.fileName || key }));\n    } else if (maybeJson && typeof maybeJson === 'object') {\n      rawEntries.push({ kind: 'json', data: maybeJson, filename: bin.fileName || key });\n    } else {\n      const fiches = splitTxtFiches(text);\n      if (fiches.length === 0) {\n        rawEntries.push({ kind: 'txt', text: '', filename: bin.fileName || key });\n      } else {\n        fiches.forEach(f => rawEntries.push({ kind: 'txt', text: f, filename: bin.fileName || key }));\n      }\n    }\n  }\n}\n\nif (rawEntries.length === 0 && typeof body === 'string') {\n  const maybeJson = tryParseJsonText(body);\n  if (maybeJson) {\n    if (Array.isArray(maybeJson)) {\n      maybeJson.forEach(p => rawEntries.push({ kind: 'json', data: p }));\n    } else if (maybeJson && typeof maybeJson === 'object' && Array.isArray(maybeJson.players)) {\n      if (typeof maybeJson.team_name === 'string' && maybeJson.team_name.trim()) teamName = maybeJson.team_name.trim();\n      maybeJson.players.forEach(p => rawEntries.push({ kind: 'json', data: p }));\n    } else {\n      structureError = \"Le JSON texte doit contenir un tableau 'players' non vide.\";\n    }\n  } else {\n    inputSource = 'raw_txt';\n    splitTxtFiches(body).forEach(f => rawEntries.push({ kind: 'txt', text: f }));\n  }\n}\n\nif (rawEntries.length === 0 && !structureError && body && typeof body === 'object') {\n  if (body.use_ai === false || body.use_ai === 'false') useAi = false;\n  if (typeof body.team_name === 'string' && body.team_name.trim()) {\n    teamName = body.team_name.trim();\n  }\n\n  if (body.source === 'fiches_txt') {\n    inputSource = 'folder_txt';\n    if (!fs.existsSync(FICHES_DIR)) {\n      structureError = `Dossier introuvable dans le conteneur: ${FICHES_DIR}`;\n    } else {\n      const allTxt = fs.readdirSync(FICHES_DIR).filter(f => f.toLowerCase().endsWith('.txt')).sort();\n      let selected = allTxt;\n      if (Array.isArray(body.files) && body.files.length > 0) {\n        selected = body.files.map(f => {\n          const base = path.basename(String(f).trim());\n          return base.toLowerCase().endsWith('.txt') ? base : `${base}.txt`;\n        });\n      }\n      for (const fname of selected) {\n        const full = path.join(FICHES_DIR, fname);\n        if (fs.existsSync(full)) {\n          rawEntries.push({ kind: 'txt', text: fs.readFileSync(full, 'utf8'), filename: fname });\n        } else {\n          rawEntries.push({ kind: 'missing_file', filename: fname });\n        }\n      }\n      if (teamName === 'Unnamed Roster') teamName = 'Fiches TXT Pool';\n    }\n  } else if (Array.isArray(body.fiches_txt) || Array.isArray(body.raw_texts)) {\n    inputSource = 'array_txt';\n    const list = body.fiches_txt || body.raw_texts;\n    list.forEach((txt, i) => {\n      if (typeof txt === 'string') {\n        rawEntries.push({ kind: 'txt', text: txt, filename: `fiche_${i + 1}.txt` });\n      } else if (txt && typeof txt === 'object' && typeof txt.content === 'string') {\n        rawEntries.push({ kind: 'txt', text: txt.content, filename: txt.filename || `fiche_${i + 1}.txt` });\n      } else {\n        rawEntries.push({ kind: 'invalid', data: txt });\n      }\n    });\n  } else if (typeof body.raw_text === 'string' || typeof body.text === 'string') {\n    inputSource = 'raw_txt';\n    const txt = body.raw_text !== undefined ? body.raw_text : body.text;\n    splitTxtFiches(txt).forEach(f => rawEntries.push({ kind: 'txt', text: f }));\n  } else if (Array.isArray(body) || Array.isArray(body.players)) {\n    const list = Array.isArray(body) ? body : body.players;\n    list.forEach((entry, i) => {\n      if (typeof entry === 'string') {\n        inputSource = 'mixed_txt';\n        rawEntries.push({ kind: 'txt', text: entry, filename: `player_${i + 1}.txt` });\n      } else {\n        rawEntries.push({ kind: 'json', data: entry });\n      }\n    });\n  } else {\n    structureError = \"Le payload doit contenir un tableau 'players' non vide, du texte .txt ('raw_text'/'fiches_txt'/text/plain), un fichier .txt, ou { source: 'fiches_txt' }.\";\n  }\n}\n\nconst is_valid_structure = !structureError && rawEntries.length > 0;\n\nreturn [{\n  json: {\n    is_valid_structure,\n    use_ai: useAi,\n    input_source: inputSource,\n    content_type: contentType,\n    team_name: teamName,\n    error_message: structureError || (rawEntries.length === 0 ? \"Aucune donnee joueur trouvee dans la requete.\" : null),\n    entries: rawEntries\n  }\n}];"
+      },
+      "id": "node-code-extract-input",
+      "name": "Code - Extract & Detect Input (.txt / JSON)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 320]
     },
     {
       "parameters": {
@@ -28,7 +38,7 @@
           "conditions": [
             {
               "id": "cond-payload-array",
-              "leftValue": "={{ Array.isArray($json.body?.players ?? $json.players ?? $json.body) && ($json.body?.players ?? $json.players ?? $json.body).length > 0 }}",
+              "leftValue": "={{ $json.is_valid_structure === true }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -45,22 +55,12 @@
       "name": "IF - Payload Structure Valid",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [460, 320]
-    },
-    {
-      "parameters": {
-        "jsCode": "const input = $input.first().json;\nconst payload = input.body ?? input;\nconst rawPlayers = Array.isArray(payload) ? payload : payload.players;\n\nif (!Array.isArray(rawPlayers)) {\n  return [{\n    json: {\n      status: \"error\",\n      code: \"INVALID_PLAYERS_ARRAY\",\n      valid_count: 0,\n      players: [],\n      warnings: [\"Le champ 'players' est absent ou n'est pas un tableau.\"]\n    }\n  }];\n}\n\nconst VALID_PLAYSTYLES = [\"1st_man\", \"2nd_man\", \"3rd_man\"];\n\nconst STAT_RULES = {\n  mmr:            { min: 100, max: 2600, fallback: 1200, decimals: 0 },\n  gpg:            { min: 0,   max: 6.0,  fallback: 0.80, decimals: 2 },\n  apg:            { min: 0,   max: 6.0,  fallback: 0.70, decimals: 2 },\n  spg:            { min: 0,   max: 8.0,  fallback: 1.50, decimals: 2 },\n  shooting_pct:   { min: 0,   max: 100,  fallback: 25.0, decimals: 1 },\n  boost_per_min:  { min: 50,  max: 700,  fallback: 350,  decimals: 0 },\n  demos_per_game: { min: 0,   max: 15.0, fallback: 1.20, decimals: 2 }\n};\n\nfunction sanitizeNumber(rawVal, fieldName, rule, warnings) {\n  if (rawVal === null || rawVal === undefined || (typeof rawVal === \"string\" && rawVal.trim() === \"\")) {\n    warnings.push(`${fieldName}: manquant/vide -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  const normalizedStr = typeof rawVal === \"string\"\n    ? rawVal.trim().replace(\",\", \".\").replace(\"%\", \"\")\n    : rawVal;\n\n  const num = Number(normalizedStr);\n  if (!Number.isFinite(num)) {\n    warnings.push(`${fieldName}: valeur non numérique (${String(rawVal)}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  if (num < rule.min) {\n    warnings.push(`${fieldName}: valeur négative/trop basse (${num}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n\n  if (num > rule.max) {\n    warnings.push(`${fieldName}: valeur aberrante (${num} > ${rule.max}) -> bornée à ${rule.max}`);\n    return Number(rule.max.toFixed(rule.decimals));\n  }\n\n  return Number(num.toFixed(rule.decimals));\n}\n\nfunction normalizePlaystyle(rawStyle, warnings) {\n  if (typeof rawStyle !== \"string\" || rawStyle.trim() === \"\") {\n    warnings.push(\"playstyle: manquant -> sera inféré\");\n    return null;\n  }\n  const cleaned = rawStyle.trim().toLowerCase().replace(/[\\s-]+/g, \"_\");\n  if (VALID_PLAYSTYLES.includes(cleaned)) return cleaned;\n\n  warnings.push(`playstyle: valeur inconnue ('${rawStyle}') -> sera inféré`);\n  return null;\n}\n\nfunction inferPlaystyle(stats) {\n  const attackPressure = stats.gpg * 1.4 + stats.demos_per_game * 0.35 + (stats.boost_per_min / 400);\n  const supportScore   = stats.apg * 1.6 + (stats.shooting_pct / 35);\n  const anchorScore    = stats.spg * 1.35 + (1 - Math.min(stats.gpg, 2) / 2);\n\n  if (anchorScore >= attackPressure && anchorScore >= supportScore) return \"3rd_man\";\n  if (supportScore > attackPressure) return \"2nd_man\";\n  return \"1st_man\";\n}\n\nconst normalizedPlayers = [];\nconst rejectedPlayers = [];\n\nrawPlayers.forEach((raw, idx) => {\n  if (!raw || typeof raw !== \"object\" || Array.isArray(raw)) {\n    rejectedPlayers.push({ index: idx, reason: \"Entrée joueur invalide (objet attendu).\" });\n    return;\n  }\n\n  const warnings = [];\n  const rawName = typeof raw.name === \"string\" ? raw.name.trim() : \"\";\n  const rawId = typeof raw.player_id === \"string\" ? raw.player_id.trim() : \"\";\n\n  if (!rawName && !rawId) {\n    rejectedPlayers.push({ index: idx, reason: \"player_id et name tous deux manquants.\" });\n    return;\n  }\n\n  const player_id = rawId || `auto_p_${idx + 1}`;\n  if (!rawId) warnings.push(`player_id: généré (${player_id})`);\n\n  const name = rawName || player_id;\n  if (!rawName) warnings.push(`name: manquant -> fallback '${name}'`);\n\n  const stats = {};\n  for (const [field, rule] of Object.entries(STAT_RULES)) {\n    stats[field] = sanitizeNumber(raw[field], field, rule, warnings);\n  }\n\n  const rawOffense = (stats.gpg * 28) + (stats.apg * 18) + (stats.shooting_pct * 0.65) + (stats.demos_per_game * 3.5);\n  const rawDefense = (stats.spg * 26) + (Math.min(stats.boost_per_min, 500) / 500) * 18;\n\n  const offense_index = Number(Math.min(100, rawOffense).toFixed(1));\n  const defense_index = Number(Math.min(100, rawDefense).toFixed(1));\n  const overall_rating = Number(((offense_index * 0.55) + (defense_index * 0.45)).toFixed(1));\n\n  const playstyle_infered = inferPlaystyle(stats);\n  const declaredStyle = normalizePlaystyle(raw.playstyle, warnings);\n  const playstyle = declaredStyle ?? playstyle_infered;\n  const playstyle_mismatch = declaredStyle !== null && declaredStyle !== playstyle_infered;\n\n  normalizedPlayers.push({\n    player_id,\n    name,\n    ...stats,\n    playstyle,\n    playstyle_infered,\n    playstyle_mismatch,\n    metrics: {\n      offense_index,\n      defense_index,\n      overall_rating\n    },\n    warnings\n  });\n});\n\nconst totalWarnings = normalizedPlayers.reduce((acc, p) => acc + p.warnings.length, 0);\n\nreturn [{\n  json: {\n    status: normalizedPlayers.length > 0 ? \"ok\" : \"error\",\n    schema_version: \"1.0\",\n    ingested_at: new Date().toISOString(),\n    team_name: typeof payload.team_name === \"string\" && payload.team_name.trim() ? payload.team_name.trim() : \"Unnamed Roster\",\n    valid_count: normalizedPlayers.length,\n    rejected_count: rejectedPlayers.length,\n    warnings_total: totalWarnings,\n    players: normalizedPlayers,\n    rejected: rejectedPlayers\n  }\n}];"
-      },
-      "id": "node-code-normalize",
-      "name": "Code - Normalize & Shield",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [720, 220]
+      "position": [600, 320]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={\"status\":\"error\",\"code\":\"INVALID_PAYLOAD\",\"message\":\"Le payload doit contenir un tableau 'players' non vide.\"}",
+        "responseBody": "={{ { status: 'error', code: 'INVALID_PAYLOAD', message: $json.error_message || \"Le payload doit contenir un tableau 'players' non vide ou des fiches .txt valides.\" } }}",
         "options": {
           "responseCode": 400
         }
@@ -69,7 +69,83 @@
       "name": "Respond 400 - Invalid Payload",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [720, 440]
+      "position": [840, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const envelope = $input.first().json;\nconst entries = Array.isArray(envelope.entries) ? envelope.entries : [];\n\nconst VALID_PLAYSTYLES = [\"1st_man\", \"2nd_man\", \"3rd_man\"];\nconst ROLE_LABELS = {\n  \"1st_man\": \"1st Man Striker\",\n  \"2nd_man\": \"2nd Man Playmaker\",\n  \"3rd_man\": \"3rd Man Anchor\"\n};\n\nconst STAT_RULES = {\n  mmr:            { min: 100, max: 2650, fallback: 1200, decimals: 0 },\n  gpg:            { min: 0,   max: 6.0,  fallback: 0.80, decimals: 2 },\n  apg:            { min: 0,   max: 6.0,  fallback: 0.70, decimals: 2 },\n  spg:            { min: 0,   max: 8.0,  fallback: 1.50, decimals: 2 },\n  shooting_pct:   { min: 0,   max: 100,  fallback: 25.0, decimals: 1 },\n  boost_per_min:  { min: 50,  max: 700,  fallback: 350,  decimals: 0 },\n  demos_per_game: { min: 0,   max: 15.0, fallback: 1.20, decimals: 2 }\n};\n\nfunction sanitizeNumber(rawVal, fieldName, rule, warnings) {\n  if (rawVal === null || rawVal === undefined || (typeof rawVal === \"string\" && rawVal.trim() === \"\")) {\n    warnings.push(`${fieldName}: manquant/vide -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  const normalizedStr = typeof rawVal === \"string\"\n    ? rawVal.trim().replace(/\\s+/g, \"\").replace(\",\", \".\").replace(\"%\", \"\")\n    : rawVal;\n  const num = Number(normalizedStr);\n  if (!Number.isFinite(num)) {\n    warnings.push(`${fieldName}: valeur non numérique (${String(rawVal)}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  if (num < rule.min) {\n    warnings.push(`${fieldName}: valeur négative/trop basse (${num}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  if (num > rule.max) {\n    warnings.push(`${fieldName}: valeur aberrante (${num} > ${rule.max}) -> bornée à ${rule.max}`);\n    return Number(rule.max.toFixed(rule.decimals));\n  }\n  return Number(num.toFixed(rule.decimals));\n}\n\nfunction optionalNumber(rawVal, fallback, min, max, decimals = 2) {\n  if (rawVal === null || rawVal === undefined || rawVal === \"\") return fallback;\n  const str = typeof rawVal === \"string\" ? rawVal.trim().replace(/\\s+/g, \"\").replace(\",\", \".\").replace(\"%\", \"\") : rawVal;\n  const num = Number(str);\n  if (!Number.isFinite(num) || num < min) return fallback;\n  return Number(Math.min(max, num).toFixed(decimals));\n}\n\nfunction normalizePlaystyle(rawStyle, warnings) {\n  const rawStr = typeof rawStyle === \"string\" ? rawStyle.trim() : \"\";\n  if (!rawStr) {\n    warnings.push(\"playstyle: manquant -> sera inféré\");\n    return null;\n  }\n  const lower = rawStr.toLowerCase();\n  if (/1st|striker|buteur|attaquant|finisseur/.test(lower)) return \"1st_man\";\n  if (/2nd|playmaker|passeur|milieu|soutien|relais/.test(lower)) return \"2nd_man\";\n  if (/3rd|anchor|gardien|defenseur|défenseur|libero/.test(lower)) return \"3rd_man\";\n  const cleaned = lower.replace(/[\\s-]+/g, \"_\");\n  if (VALID_PLAYSTYLES.includes(cleaned)) return cleaned;\n  warnings.push(`playstyle: valeur inconnue ('${rawStyle}') -> sera inféré`);\n  return null;\n}\n\nfunction inferPlaystyle(stats) {\n  const attackPressure = stats.gpg * 1.4 + stats.demos_per_game * 0.35 + (stats.boost_per_min / 400);\n  const supportScore   = stats.apg * 1.6 + (stats.shooting_pct / 35);\n  const anchorScore    = stats.spg * 1.35 + (1 - Math.min(stats.gpg, 2) / 2);\n  if (anchorScore >= attackPressure && anchorScore >= supportScore) return \"3rd_man\";\n  if (supportScore > attackPressure) return \"2nd_man\";\n  return \"1st_man\";\n}\n\nfunction matchTxt(text, patterns) {\n  for (const re of patterns) {\n    const m = text.match(re);\n    if (m && m[1] !== undefined) return m[1];\n  }\n  return undefined;\n}\n\nfunction parseTxtToRawObject(text, filename) {\n  const str = String(text || \"\").trim();\n  if (!str) return null;\n\n  const pseudoMatch = matchTxt(str, [\n    /(?:pseudo|nom|name|joueur|candidat|tag)[ \\t]*[:=\\-][ \\t]*([^\\r\\n,;]+)/i,\n    /\\([ \\t]*pseudo[ \\t]+([A-Za-z0-9_\\-]+)[ \\t]*\\)/i,\n    /FICHE JOUEUR[^\\n—-]*[—-][ \\t]*([^\\r\\n]+)/i,\n    /(?:je m'appelle|profil de|moi c'est)[ \\t]+([A-Za-z0-9_\\-]+(?:[ \\t]+[A-Za-z0-9_\\-]+)?)(?=[ \\t]+(?:et|pour|qui|avec|sur|en|dans)\\b|[.,;!\\r\\n\\(]|$)/i,\n    /je suis[ \\t]+(?!(?:ssl|supersonic|grand|gc|champion|diamant|diamond|platine|platinum|gold|or|silver|argent|bronze|1st|2nd|3rd|un|une|le|la|actuellement|autour|environ|vers)\\b)([A-Za-z0-9_\\-]+)(?=[ \\t]+(?:et|pour|qui|avec|sur|en|dans)\\b|[.,;!\\r\\n\\(]|$)/i\n  ]);\n  let name = pseudoMatch ? pseudoMatch.trim() : \"\";\n  if (!name) {\n    const firstLine = str.split(/\\r?\\n/).map(l => l.trim()).find(l => l.length >= 2 && l.length <= 40);\n    if (firstLine && !/[:=]/.test(firstLine) && !firstLine.startsWith(\"[\")) {\n      name = firstLine.replace(/[^A-Za-z0-9_\\- ]/g, \"\").trim();\n    }\n  }\n  if (!name && filename) {\n    const hasAnyMetric = /mmr|gpg|apg|spg|boost|role|buts|passes|arrets|ssl|gc/i.test(str);\n    if (hasAnyMetric) name = filename.replace(/\\.txt$/i, \"\");\n  }\n  if (!name) return null;\n\n  let roleStr = matchTxt(str, [/(?:role[ \\t]*3v3|role|poste|playstyle)[ \\t]*[:=\\-][ \\t]*([^\\r\\n]+)/i]);\n  if (!roleStr) {\n    if (/1st[ \\t]*man|striker|buteur|attaquant/i.test(str)) roleStr = \"1st_man\";\n    else if (/3rd[ \\t]*man|anchor|gardien|d[eé]fenseur|dans les cages/i.test(str)) roleStr = \"3rd_man\";\n    else if (/2nd[ \\t]*man|playmaker|passeur|milieu/i.test(str)) roleStr = \"2nd_man\";\n  }\n\n  let mmrRaw = matchTxt(str, [\n    /(?:mmr|cote|c[ôo]te|elo)[ \\t]*(?:actuel|estime|env\\.?|environ|~|:|=)?[ \\t]*[:=~]?[ \\t]*(-?\\d{3,4})/i,\n    /(-?\\d{3,4})[ \\t]*(?:de[ \\t]*)?(?:mmr|cote|c[ôo]te|elo)/i\n  ]);\n  if (mmrRaw === undefined) {\n    if (/supersonic[ \\t]*legend|\\bssl\\b/i.test(str)) mmrRaw = 2150;\n    else if (/grand[ \\t]*champion[ \\t]*3|\\bgc3\\b/i.test(str)) mmrRaw = 1780;\n    else if (/grand[ \\t]*champion|\\bgc\\b/i.test(str)) mmrRaw = 1600;\n  }\n\n  const gpg = matchTxt(str, [\n    /(?:gpg|buts[ \\t]*(?:par|\\/)?[ \\t]*(?:match|game|partie))[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+buts?[ \\t]*(?:par|\\/)[ \\t]*(?:match|game|partie)/i\n  ]);\n  const apg = matchTxt(str, [\n    /(?:apg|passes[ \\t]*(?:par|\\/)?[ \\t]*(?:match|game|partie))[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+passes?[ \\t]*(?:par|\\/)[ \\t]*(?:match|game|partie)/i\n  ]);\n  const spg = matchTxt(str, [\n    /(?:spg|arr[eê]ts[ \\t]*(?:par|\\/)?[ \\t]*(?:match|game|partie))[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+arr[eê]ts?[ \\t]*(?:par|\\/)[ \\t]*(?:match|game|partie)/i\n  ]);\n  const shooting_pct = matchTxt(str, [\n    /(?:shooting[ \\t]*%?|pr[eé]cision[ \\t]*(?:de[ \\t]*)?tir|goal[ \\t]*ratio)[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i\n  ]);\n  const boost_per_min = matchTxt(str, [\n    /(?:boost[ \\t]*\\/?[ \\t]*min|boost_per_min)[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+boost[ \\t]*(?:par|\\/)[ \\t]*min/i\n  ]);\n  const demos_per_game = matchTxt(str, [\n    /(?:demos?[ \\t]*\\/?[ \\t]*(?:match|game)|demos_per_game)[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+d[eé]mos?[ \\t]*(?:par|\\/)[ \\t]*(?:match|game|partie)/i\n  ]);\n  const clears_per_game = matchTxt(str, [\n    /(?:clears?[ \\t]*\\/?[ \\t]*(?:match|game)|d[eé]gagements?)[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i,\n    /(-?\\d+(?:[.,]\\d+)?)[ \\t]+(?:clears?|d[eé]gagements?)[ \\t]*(?:par|\\/)[ \\t]*(?:match|game|partie)/i\n  ]);\n  const pass_accuracy = matchTxt(str, [\n    /(?:pass[\\s_]*accuracy|pr[eé]cision[ \\t]*(?:de[ \\t]*)?passe)[ \\t]*(?:\\([^)]*\\))?[ \\t]*[:=\\-]+[ \\t]*(-?\\d+(?:[.,]\\d+)?)/i\n  ]);\n\n  return {\n    player_id: `txt_${name.toLowerCase().replace(/[^a-z0-9]+/g, \"_\")}`,\n    name,\n    pseudo: name,\n    mmr: mmrRaw,\n    gpg,\n    apg,\n    spg,\n    shooting_pct,\n    boost_per_min,\n    demos_per_game,\n    playstyle: roleStr,\n    clears_per_game,\n    pass_accuracy,\n    comportement: {\n      sang_froid: matchTxt(str, [/sang[\\s\\-]*froid[ \\t]*[:=\\-][ \\t]*(-?\\d+(?:[.,]\\d+)?)/i]),\n      communication: matchTxt(str, [/communication[ \\t]*[:=\\-][ \\t]*(-?\\d+(?:[.,]\\d+)?)/i]),\n      agressivite: matchTxt(str, [/agressivit[eé][ \\t]*[:=\\-][ \\t]*(-?\\d+(?:[.,]\\d+)?)/i]),\n      notes: matchTxt(str, [/notes?[ \\t]*[:=\\-][ \\t]*([^\\r\\n]+)/i]) || str.slice(0, 180).replace(/\\s+/g, \" \")\n    },\n    stats_trn: {\n      wins: matchTxt(str, [/(?:wins|victoires)[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      goals: matchTxt(str, [/(?:goals|buts[ \\t]*totaux)[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      shots: matchTxt(str, [/(?:shots|tirs[ \\t]*totaux)[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      goal_ratio: matchTxt(str, [/(?:goal[\\s_]*ratio|ratio[ \\t]*buts)[ \\t]*[:=\\-][ \\t]*(-?\\d+(?:[.,]\\d+)?)/i]),\n      assists: matchTxt(str, [/(?:assists|passes[ \\t]*decisives)[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      saves: matchTxt(str, [/(?:saves|arrets[ \\t]*totaux)[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      mvps: matchTxt(str, [/mvps?[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i]),\n      trn_score: matchTxt(str, [/trn[\\s_]*score[ \\t]*[:=\\-][ \\t]*(-?\\d+)/i])\n    },\n    _source_format: \"txt\",\n    _source_file: filename || null\n  };\n}\n\nfunction buildNormalizedPlayer(raw, idx, sourceFormat, filename, aiExtracted = false) {\n  const m3 = (raw.metrics_3v3 && typeof raw.metrics_3v3 === \"object\") ? raw.metrics_3v3 : {};\n  const mergedRaw = {\n    ...raw,\n    player_id: raw.player_id ?? raw.id,\n    name: raw.name ?? raw.pseudo,\n    playstyle: raw.playstyle ?? raw.role,\n    gpg: raw.gpg ?? m3.gpg,\n    apg: raw.apg ?? m3.apg,\n    spg: raw.spg ?? m3.spg,\n    shooting_pct: raw.shooting_pct ?? m3.shooting_pct,\n    boost_per_min: raw.boost_per_min ?? m3.boost_per_min,\n    demos_per_game: raw.demos_per_game ?? m3.demos_per_game\n  };\n\n  const warnings = [];\n  const rawName = typeof mergedRaw.name === \"string\" ? mergedRaw.name.trim() : \"\";\n  const rawId = typeof mergedRaw.player_id === \"string\" ? mergedRaw.player_id.trim() : \"\";\n  if (!rawName && !rawId) return { rejected: { index: idx, reason: \"player_id et name tous deux manquants.\" } };\n\n  const player_id = rawId || `auto_p_${idx + 1}`;\n  if (!rawId) warnings.push(`player_id: généré (${player_id})`);\n  const name = rawName || player_id;\n  if (!rawName) warnings.push(`name: manquant -> fallback '${name}'`);\n\n  const stats = {};\n  for (const [field, rule] of Object.entries(STAT_RULES)) {\n    stats[field] = sanitizeNumber(mergedRaw[field], field, rule, warnings);\n  }\n\n  const rawOffense = (stats.gpg * 28) + (stats.apg * 18) + (stats.shooting_pct * 0.65) + (stats.demos_per_game * 3.5);\n  const rawDefense = (stats.spg * 26) + (Math.min(stats.boost_per_min, 500) / 500) * 18;\n  const offense_index = Number(Math.min(100, rawOffense).toFixed(1));\n  const defense_index = Number(Math.min(100, rawDefense).toFixed(1));\n  const overall_rating = Number(((offense_index * 0.55) + (defense_index * 0.45)).toFixed(1));\n\n  const playstyle_infered = inferPlaystyle(stats);\n  const declaredStyle = normalizePlaystyle(mergedRaw.playstyle, warnings);\n  const playstyle = declaredStyle ?? playstyle_infered;\n  const playstyle_mismatch = declaredStyle !== null && declaredStyle !== playstyle_infered;\n\n  const compSrc = (mergedRaw.comportement && typeof mergedRaw.comportement === \"object\") ? mergedRaw.comportement : {};\n  const trnSrc = (mergedRaw.stats_trn && typeof mergedRaw.stats_trn === \"object\") ? mergedRaw.stats_trn : {};\n\n  return {\n    player: {\n      player_id,\n      id: player_id,\n      name,\n      pseudo: name,\n      ...stats,\n      playstyle,\n      role: ROLE_LABELS[playstyle] || \"2nd Man Playmaker\",\n      playstyle_infered,\n      playstyle_mismatch,\n      source_format: sourceFormat,\n      ...(filename ? { source_file: filename } : {}),\n      ...(aiExtracted ? { ai_extracted: true } : {}),\n      metrics: { offense_index, defense_index, overall_rating },\n      metrics_3v3: {\n        ...stats,\n        clears_per_game: optionalNumber(mergedRaw.clears_per_game ?? m3.clears_per_game, 3.8, 0.2, 15, 2),\n        pass_accuracy: optionalNumber(mergedRaw.pass_accuracy ?? m3.pass_accuracy, 80.0, 10, 100, 1)\n      },\n      comportement: {\n        sang_froid: optionalNumber(compSrc.sang_froid, 7.0, 1, 10, 1),\n        communication: optionalNumber(compSrc.communication, 7.0, 1, 10, 1),\n        agressivite: optionalNumber(compSrc.agressivite, 7.0, 1, 10, 1),\n        notes: typeof compSrc.notes === \"string\" && compSrc.notes.trim() ? compSrc.notes.trim() : \"Profil normalisé.\"\n      },\n      stats_trn: {\n        wins: Math.round(optionalNumber(trnSrc.wins, 1500, 1, 50000, 0)),\n        goals: Math.round(optionalNumber(trnSrc.goals, 3200, 1, 200000, 0)),\n        shots: Math.round(optionalNumber(trnSrc.shots, 9200, 1, 500000, 0)),\n        goal_ratio: optionalNumber(trnSrc.goal_ratio, stats.shooting_pct, 1, 100, 1),\n        assists: Math.round(optionalNumber(trnSrc.assists, 2100, 0, 200000, 0)),\n        saves: Math.round(optionalNumber(trnSrc.saves, 3800, 0, 200000, 0)),\n        mvps: Math.round(optionalNumber(trnSrc.mvps, 750, 0, 100000, 0)),\n        trn_score: Math.round(optionalNumber(trnSrc.trn_score, 1850000, 1000, 50000000, 0))\n      },\n      warnings\n    }\n  };\n}\n\nconst normalizedPlayers = [];\nconst rejectedPlayers = [];\nconst aiCandidates = [];\nconst rawParsedByIndex = {};\n\nentries.forEach((entry, idx) => {\n  if (entry.kind === \"missing_file\") {\n    rejectedPlayers.push({ index: idx, file: entry.filename, reason: `Fichier introuvable: ${entry.filename}` });\n    return;\n  }\n  if (entry.kind === \"txt\") {\n    const trimmed = String(entry.text || \"\").trim();\n    const raw = parseTxtToRawObject(trimmed, entry.filename);\n    if (!raw) {\n      rejectedPlayers.push({ index: idx, file: entry.filename || null, reason: \"Fiche .txt vide ou sans identite joueur exploitable.\" });\n      if (trimmed.length > 0 && envelope.use_ai !== false) {\n        aiCandidates.push({ index: idx, filename: entry.filename || null, text: trimmed.slice(0, 1500), pre_raw: null });\n      }\n      return;\n    }\n    rawParsedByIndex[idx] = raw;\n    const res = buildNormalizedPlayer(raw, idx, \"txt\", entry.filename, false);\n    if (res.rejected) {\n      rejectedPlayers.push(res.rejected);\n    } else {\n      normalizedPlayers.push(res.player);\n      const isStructuredSheet = /\\[STATS RL TRACKER|\\[METRIQUES AVANCEES/i.test(trimmed);\n      if (!isStructuredSheet && res.player.warnings.length >= 2 && envelope.use_ai !== false) {\n        aiCandidates.push({ index: idx, filename: entry.filename || null, text: trimmed.slice(0, 1500), pre_raw: raw });\n      }\n    }\n    return;\n  }\n\n  const raw = entry.data;\n  if (!raw || typeof raw !== \"object\" || Array.isArray(raw)) {\n    rejectedPlayers.push({ index: idx, reason: \"Entrée joueur invalide (objet ou fiche .txt attendu).\" });\n    return;\n  }\n  const res = buildNormalizedPlayer(raw, idx, \"json\", entry.filename, false);\n  if (res.rejected) rejectedPlayers.push(res.rejected);\n  else normalizedPlayers.push(res.player);\n});\n\nconst needs_ai = aiCandidates.length > 0;\nlet ollama_extract_request = null;\nif (needs_ai) {\n  const sys = [\n    \"Extracteur strict de CV Rocket League 3v3. Reponds UNIQUEMENT en JSON valide:\",\n    \"{\\\"candidates\\\":[{\\\"index\\\":0,\\\"name\\\":\\\"pseudo ou null\\\",\\\"playstyle\\\":\\\"1st_man|2nd_man|3rd_man|null\\\",\\\"mmr\\\":null,\\\"gpg\\\":null,\\\"apg\\\":null,\\\"spg\\\":null,\\\"shooting_pct\\\":null,\\\"boost_per_min\\\":null,\\\"demos_per_game\\\":null,\\\"clears_per_game\\\":null,\\\"pass_accuracy\\\":null}]}\",\n    \"Regles:\",\n    \"1) Extrais UNIQUEMENT ce qui est explicitement dit dans le texte (ex: 'cote/elo'->mmr, 'buts/partie'->gpg, 'passes/partie'->apg, 'arrets/game'->spg, 'dans les cages/dernier defenseur/gardien'->3rd_man, 'passeur/milieu/soutien'->2nd_man, 'attaquant/buteur/striker'->1st_man).\",\n    \"2) Si MMR absent mais rang cite: SSL=2150, GC3=1780, GC2=1660, GC1=1520, C3=1380, C2=1260, C1=1140, Diamant=980.\",\n    \"3) Si une valeur n'est PAS mentionnee, mets OBLIGATOIREMENT null. N'invente rien.\"\n  ].join(\"\\n\");\n  ollama_extract_request = {\n    model: \"qwen2.5:3b\",\n    stream: false,\n    format: \"json\",\n    keep_alive: \"15m\",\n    options: { temperature: 0.05, num_predict: 260 },\n    messages: [\n      { role: \"system\", content: sys },\n      { role: \"user\", content: JSON.stringify(aiCandidates.map(c => ({ index: c.index, text: c.text }))) }\n    ]\n  };\n}\n\nconst totalWarnings = normalizedPlayers.reduce((acc, p) => acc + p.warnings.length, 0);\n\nreturn [{\n  json: {\n    status: normalizedPlayers.length > 0 ? \"ok\" : \"error\",\n    schema_version: \"1.0\",\n    input_source: envelope.input_source || \"json\",\n    ingested_at: new Date().toISOString(),\n    team_name: envelope.team_name || \"Unnamed Roster\",\n    valid_count: normalizedPlayers.length,\n    rejected_count: rejectedPlayers.length,\n    warnings_total: totalWarnings,\n    players: normalizedPlayers,\n    rejected: rejectedPlayers,\n    needs_ai,\n    ai_candidates: aiCandidates,\n    raw_parsed_by_index: rawParsedByIndex,\n    ollama_extract_request\n  }\n}];"
+      },
+      "id": "node-code-normalize",
+      "name": "Code - Normalize & Detect Free-Text CVs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [840, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-needs-ai",
+              "leftValue": "={{ $json.needs_ai === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-needs-ai",
+      "name": "IF - Needs AI CV Extraction",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1080, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.ollama_extract_request }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 40000
+        }
+      },
+      "id": "node-http-ollama-extract",
+      "name": "HTTP Request - Ollama Extract CV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 100],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pre = $('Code - Normalize & Detect Free-Text CVs').first().json;\nconst httpResp = $input.first().json || {};\nconst hasHttpOk = !httpResp.error && httpResp.statusCode === 200 && typeof httpResp.body?.message?.content === 'string';\nconst rawContent = hasHttpOk ? httpResp.body.message.content.trim() : '';\n\nconst VALID_PLAYSTYLES = ['1st_man', '2nd_man', '3rd_man'];\nconst ROLE_LABELS = {\n  '1st_man': '1st Man Striker',\n  '2nd_man': '2nd Man Playmaker',\n  '3rd_man': '3rd Man Anchor'\n};\nconst STAT_RULES = {\n  mmr:            { min: 100, max: 2650, fallback: 1200, decimals: 0 },\n  gpg:            { min: 0,   max: 6.0,  fallback: 0.80, decimals: 2 },\n  apg:            { min: 0,   max: 6.0,  fallback: 0.70, decimals: 2 },\n  spg:            { min: 0,   max: 8.0,  fallback: 1.50, decimals: 2 },\n  shooting_pct:   { min: 0,   max: 100,  fallback: 25.0, decimals: 1 },\n  boost_per_min:  { min: 50,  max: 700,  fallback: 350,  decimals: 0 },\n  demos_per_game: { min: 0,   max: 15.0, fallback: 1.20, decimals: 2 }\n};\n\nfunction sanitizeNumber(rawVal, fieldName, rule, warnings) {\n  if (rawVal === null || rawVal === undefined || (typeof rawVal === 'string' && rawVal.trim() === '')) {\n    warnings.push(`${fieldName}: manquant/vide -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  const normalizedStr = typeof rawVal === 'string'\n    ? rawVal.trim().replace(/\\s+/g, '').replace(',', '.').replace('%', '')\n    : rawVal;\n  const num = Number(normalizedStr);\n  if (!Number.isFinite(num)) {\n    warnings.push(`${fieldName}: valeur non numérique (${String(rawVal)}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  if (num < rule.min) {\n    warnings.push(`${fieldName}: valeur négative/trop basse (${num}) -> fallback ${rule.fallback}`);\n    return rule.fallback;\n  }\n  if (num > rule.max) {\n    warnings.push(`${fieldName}: valeur aberrante (${num} > ${rule.max}) -> bornée à ${rule.max}`);\n    return Number(rule.max.toFixed(rule.decimals));\n  }\n  return Number(num.toFixed(rule.decimals));\n}\n\nfunction optionalNumber(rawVal, fallback, min, max, decimals = 2) {\n  if (rawVal === null || rawVal === undefined || rawVal === '') return fallback;\n  const str = typeof rawVal === 'string' ? rawVal.trim().replace(/\\s+/g, '').replace(',', '.').replace('%', '') : rawVal;\n  const num = Number(str);\n  if (!Number.isFinite(num) || num < min) return fallback;\n  return Number(Math.min(max, num).toFixed(decimals));\n}\n\nfunction normalizePlaystyle(rawStyle, warnings) {\n  const rawStr = typeof rawStyle === 'string' ? rawStyle.trim() : '';\n  if (!rawStr) {\n    warnings.push('playstyle: manquant -> sera inféré');\n    return null;\n  }\n  const lower = rawStr.toLowerCase();\n  if (/1st|striker|buteur|attaquant|finisseur/.test(lower)) return '1st_man';\n  if (/2nd|playmaker|passeur|milieu|soutien|relais/.test(lower)) return '2nd_man';\n  if (/3rd|anchor|gardien|defenseur|défenseur|libero/.test(lower)) return '3rd_man';\n  const cleaned = lower.replace(/[\\s-]+/g, '_');\n  if (VALID_PLAYSTYLES.includes(cleaned)) return cleaned;\n  warnings.push(`playstyle: valeur inconnue ('${rawStyle}') -> sera inféré`);\n  return null;\n}\n\nfunction inferPlaystyle(stats) {\n  const attackPressure = stats.gpg * 1.4 + stats.demos_per_game * 0.35 + (stats.boost_per_min / 400);\n  const supportScore   = stats.apg * 1.6 + (stats.shooting_pct / 35);\n  const anchorScore    = stats.spg * 1.35 + (1 - Math.min(stats.gpg, 2) / 2);\n  if (anchorScore >= attackPressure && anchorScore >= supportScore) return '3rd_man';\n  if (supportScore > attackPressure) return '2nd_man';\n  return '1st_man';\n}\n\nfunction tryParseAi(txt) {\n  if (!txt) return null;\n  const cleaned = txt.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/i, '').trim();\n  try { return JSON.parse(cleaned); } catch (_) {}\n  const a = cleaned.indexOf('{');\n  const b = cleaned.lastIndexOf('}');\n  if (a !== -1 && b > a) {\n    try { return JSON.parse(cleaned.slice(a, b + 1)); } catch (_) {}\n  }\n  return null;\n}\n\nconst aiParsed = tryParseAi(rawContent);\nconst aiList = Array.isArray(aiParsed?.candidates)\n  ? aiParsed.candidates\n  : (aiParsed && typeof aiParsed === 'object' ? [aiParsed] : []);\n\nif (!hasHttpOk || aiList.length === 0) {\n  return [{\n    json: {\n      status: pre.status,\n      schema_version: pre.schema_version,\n      input_source: pre.input_source,\n      ingested_at: new Date().toISOString(),\n      team_name: pre.team_name,\n      valid_count: pre.valid_count,\n      rejected_count: pre.rejected_count,\n      warnings_total: pre.warnings_total,\n      players: pre.players,\n      rejected: pre.rejected,\n      ai_extraction: { used: true, ok: false, reason: 'Ollama indisponible ou JSON vide -> règles classiques conservées.' }\n    }\n  }];\n}\n\nconst aiByIdx = new Map();\naiList.forEach((c, pos) => {\n  if (!c || typeof c !== 'object') return;\n  const idx = Number.isInteger(c.index) ? c.index : (pre.ai_candidates[pos]?.index ?? pos);\n  aiByIdx.set(idx, c);\n});\n\nlet finalPlayers = [...(pre.players || [])];\nlet finalRejected = [...(pre.rejected || [])];\n\nfor (const cand of (pre.ai_candidates || [])) {\n  const ai = aiByIdx.get(cand.index);\n  if (!ai) continue;\n  const base = cand.pre_raw || {\n    name: typeof ai.name === 'string' && ai.name.trim() && ai.name.toLowerCase() !== 'null' ? ai.name.trim() : null,\n    comportement: { notes: cand.text.slice(0, 180).replace(/\\s+/g, ' ') },\n    stats_trn: {}\n  };\n  const aiName = (typeof ai.name === 'string' && ai.name.trim() && ai.name.toLowerCase() !== 'null') ? ai.name.trim() : null;\n  const looksLikeRankOrRole = (n) => /^(?:ssl|supersonic|grand|gc|champion|diamant|diamond|platine|platinum|gold|silver|bronze|1st|2nd|3rd)/i.test(String(n || '').trim());\n  if (aiName && (!base.name || looksLikeRankOrRole(base.name))) {\n    base.name = aiName;\n    base.pseudo = aiName;\n    base.player_id = `txt_${aiName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;\n  }\n  if (!base.name) continue;\n\n  const pick = (cur, aiVal) => (cur !== undefined && cur !== null && cur !== '') ? cur : (aiVal !== null && aiVal !== undefined && String(aiVal).toLowerCase() !== 'null' ? aiVal : undefined);\n  const merged = {\n    ...base,\n    mmr: pick(base.mmr, ai.mmr),\n    gpg: pick(base.gpg, ai.gpg),\n    apg: pick(base.apg, ai.apg),\n    spg: pick(base.spg, ai.spg),\n    shooting_pct: pick(base.shooting_pct, ai.shooting_pct),\n    boost_per_min: pick(base.boost_per_min, ai.boost_per_min),\n    demos_per_game: pick(base.demos_per_game, ai.demos_per_game),\n    playstyle: pick(base.playstyle, ai.playstyle),\n    clears_per_game: pick(base.clears_per_game, ai.clears_per_game),\n    pass_accuracy: pick(base.pass_accuracy, ai.pass_accuracy)\n  };\n\n  const warnings = [];\n  const stats = {};\n  for (const [field, rule] of Object.entries(STAT_RULES)) {\n    stats[field] = sanitizeNumber(merged[field], field, rule, warnings);\n  }\n  const rawOffense = (stats.gpg * 28) + (stats.apg * 18) + (stats.shooting_pct * 0.65) + (stats.demos_per_game * 3.5);\n  const rawDefense = (stats.spg * 26) + (Math.min(stats.boost_per_min, 500) / 500) * 18;\n  const offense_index = Number(Math.min(100, rawOffense).toFixed(1));\n  const defense_index = Number(Math.min(100, rawDefense).toFixed(1));\n  const overall_rating = Number(((offense_index * 0.55) + (defense_index * 0.45)).toFixed(1));\n  const playstyle_infered = inferPlaystyle(stats);\n  const declaredStyle = normalizePlaystyle(merged.playstyle, warnings);\n  const playstyle = declaredStyle ?? playstyle_infered;\n  const playstyle_mismatch = declaredStyle !== null && declaredStyle !== playstyle_infered;\n\n  const rebuilt = {\n    player_id: merged.player_id,\n    id: merged.player_id,\n    name: merged.name,\n    pseudo: merged.name,\n    ...stats,\n    playstyle,\n    role: ROLE_LABELS[playstyle] || '2nd Man Playmaker',\n    playstyle_infered,\n    playstyle_mismatch,\n    source_format: 'txt',\n    ...(cand.filename ? { source_file: cand.filename } : {}),\n    ai_extracted: true,\n    metrics: { offense_index, defense_index, overall_rating },\n    metrics_3v3: {\n      ...stats,\n      clears_per_game: optionalNumber(merged.clears_per_game, 3.8, 0.2, 15, 2),\n      pass_accuracy: optionalNumber(merged.pass_accuracy, 80.0, 10, 100, 1)\n    },\n    comportement: {\n      sang_froid: optionalNumber(base.comportement?.sang_froid, 7.0, 1, 10, 1),\n      communication: optionalNumber(base.comportement?.communication, 7.0, 1, 10, 1),\n      agressivite: optionalNumber(base.comportement?.agressivite, 7.0, 1, 10, 1),\n      notes: base.comportement?.notes || cand.text.slice(0, 180).replace(/\\s+/g, ' ')\n    },\n    stats_trn: {\n      wins: 1500, goals: 3200, shots: 9200, goal_ratio: stats.shooting_pct,\n      assists: 2100, saves: 3800, mvps: 750, trn_score: 1850000\n    },\n    warnings\n  };\n\n  const existingIdx = finalPlayers.findIndex(p => (cand.filename && p.source_file === cand.filename) || p.player_id === rebuilt.player_id);\n  if (existingIdx !== -1) finalPlayers[existingIdx] = rebuilt;\n  else {\n    finalPlayers.push(rebuilt);\n    finalRejected = finalRejected.filter(r => r.index !== cand.index);\n  }\n}\n\nconst totalWarnings = finalPlayers.reduce((acc, p) => acc + p.warnings.length, 0);\n\nreturn [{\n  json: {\n    status: finalPlayers.length > 0 ? 'ok' : 'error',\n    schema_version: '1.0',\n    input_source: pre.input_source,\n    ingested_at: new Date().toISOString(),\n    team_name: pre.team_name,\n    valid_count: finalPlayers.length,\n    rejected_count: finalRejected.length,\n    warnings_total: totalWarnings,\n    players: finalPlayers,\n    rejected: finalRejected,\n    ai_extraction: { used: true, ok: true, candidates_count: pre.ai_candidates.length }\n  }\n}];"
+      },
+      "id": "node-code-merge-ai",
+      "name": "Code - Merge AI CV Extraction & Shield",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 100]
     },
     {
       "parameters": {
@@ -99,12 +175,12 @@
       "name": "IF - Has Valid Players",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [960, 220]
+      "position": [1800, 220]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ $json }}",
+        "responseBody": "={{ { status: $json.status, schema_version: $json.schema_version, input_source: $json.input_source, ingested_at: $json.ingested_at, team_name: $json.team_name, valid_count: $json.valid_count, rejected_count: $json.rejected_count, warnings_total: $json.warnings_total, players: $json.players, rejected: $json.rejected, ...( $json.ai_extraction ? { ai_extraction: $json.ai_extraction } : {} ) } }}",
         "options": {
           "responseCode": 200
         }
@@ -113,12 +189,12 @@
       "name": "Respond 200 - Normalized Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1220, 120]
+      "position": [2060, 120]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ $json }}",
+        "responseBody": "={{ { status: $json.status, schema_version: $json.schema_version, input_source: $json.input_source, ingested_at: $json.ingested_at, team_name: $json.team_name, valid_count: $json.valid_count, rejected_count: $json.rejected_count, warnings_total: $json.warnings_total, players: $json.players, rejected: $json.rejected } }}",
         "options": {
           "responseCode": 422
         }
@@ -127,11 +203,22 @@
       "name": "Respond 422 - No Valid Players",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1220, 320]
+      "position": [2060, 320]
     }
   ],
   "connections": {
     "Webhook - RL Ingest": {
+      "main": [
+        [
+          {
+            "node": "Code - Extract & Detect Input (.txt / JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Extract & Detect Input (.txt / JSON)": {
       "main": [
         [
           {
@@ -146,7 +233,7 @@
       "main": [
         [
           {
-            "node": "Code - Normalize & Shield",
+            "node": "Code - Normalize & Detect Free-Text CVs",
             "type": "main",
             "index": 0
           }
@@ -160,7 +247,47 @@
         ]
       ]
     },
-    "Code - Normalize & Shield": {
+    "Code - Normalize & Detect Free-Text CVs": {
+      "main": [
+        [
+          {
+            "node": "IF - Needs AI CV Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Needs AI CV Extraction": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Ollama Extract CV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF - Has Valid Players",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Ollama Extract CV": {
+      "main": [
+        [
+          {
+            "node": "Code - Merge AI CV Extraction & Shield",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Merge AI CV Extraction & Shield": {
       "main": [
         [
           {
